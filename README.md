@@ -1,6 +1,52 @@
-# Jetsam
+<h1 align="center"><img src="docs/media/banner.webp" width="100%" alt="Jetsam. Play the game. Keep the save. Games you host at home, with your saves in your own Solid pod."></h1>
 
-Games whose saves belong to the player. Play mech combat, a block puzzle and an endless runner, and keep your progress in your own [Solid](https://solidproject.org) pod: a personal data store that you control, at home or with a provider you choose.
+<p align="center">
+  <a href="https://github.com/TeebooTed/jetsam/actions/workflows/ci.yml"><img src="https://github.com/TeebooTed/jetsam/actions/workflows/ci.yml/badge.svg?branch=main" alt="CI status"></a>
+  <a href="LICENSE"><img src="https://img.shields.io/badge/license-Apache_2.0-3FA9FF" alt="License: Apache 2.0"></a>
+  <a href="docs/self-hosting.md"><img src="https://img.shields.io/badge/self--hosted-Docker-FFB347" alt="Self-hosted with Docker"></a>
+  <a href="docs/your-own-pod.md"><img src="https://img.shields.io/badge/saves-Solid_pod-FF5FA2" alt="Saves in a Solid pod"></a>
+</p>
+
+<p align="center">
+  <b><a href="#play-in-two-minutes">Play in two minutes</a></b> ·
+  <a href="#keep-your-saves-in-a-pod">Your saves</a> ·
+  <a href="docs/self-hosting.md">Run it at home</a> ·
+  <a href="docs/compatible-games.md">Make a game</a> ·
+  <a href="https://github.com/TeebooTed/jetsam/discussions">Discussions</a>
+</p>
+
+Three open-source games you host yourself. Your progress is kept in your own [Solid](https://solidproject.org) pod: a personal data store that you control, at home or with a provider you choose.
+
+## The games
+
+### Steelmerc
+
+Mech combat, alone or in online matches. Manage your heat, pick your shots, and aim for the parts that matter.
+
+<img src="docs/media/steelmerc.webp" width="100%" alt="A green mech trades fire with other mechs beside a crashed ship on a dusty plain">
+
+<details>
+<summary><b>See the view from the cockpit</b></summary>
+<br>
+<img src="docs/media/steelmerc-cockpit.webp" width="100%" alt="The cockpit view: radar, target, heat and weapon displays around a laser shot at a distant mech">
+</details>
+
+<table>
+<tr>
+<td width="50%" valign="top">
+<h3>PopBlock</h3>
+Drop blocks, clear lines and chain combos, with a daily and a weekly race and ten looks for the blocks.
+</td>
+<td width="50%" valign="top">
+<h3>AlleyRunner</h3>
+Run, jump, slide and strike through the back alleys at night, with a new daily track for everyone.
+</td>
+</tr>
+<tr>
+<td align="center"><img src="docs/media/popblock.webp" width="100%" alt="PopBlock: rows of blocks burst as the combo climbs to five times"></td>
+<td align="center"><img src="docs/media/alleyrunner.webp" width="100%" alt="AlleyRunner: a runner slides over trash cans and knocks out a giant rat in a neon-lit alley"></td>
+</tr>
+</table>
 
 ## Play in two minutes
 
@@ -26,6 +72,8 @@ echo "JETSAM_BIND=0.0.0.0" >> .env
 
 ## Keep your saves in a pod
 
+<img src="docs/media/saves.webp" width="100%" alt="Steelmerc, PopBlock and AlleyRunner save to your pod, which lives at home on your own disk or with a provider such as solidcommunity.net">
+
 Playing works without one, but what you earn as a guest stays in that browser, so set up a pod first if you want to keep it. With a pod, your progress is yours and isn't tied to one browser. Press the button for whichever suits you, in a game or under **Your pod**, then **Sign up**:
 
 - **Host it yourself: Home pod.** A pod server is already running beside your games. Your saves are files on your own disk.
@@ -33,18 +81,27 @@ Playing works without one, but what you earn as a guest stays in that browser, s
 
 [Get a Solid pod](docs/your-own-pod.md) covers both. Logging in from other computers needs https on the hub: [Run Jetsam at home](docs/self-hosting.md) shows how.
 
-## Games
+## One place for your games
 
-- **Steelmerc:** mech combat, alone or in online matches.
-- **PopBlock:** a block-placement puzzle with a daily and a weekly race.
-- **AlleyRunner:** an endless runner with a daily track.
+<table>
+<tr>
+<td width="50%"><img src="docs/media/hub.webp" alt="The Jetsam hub in a browser, with Steelmerc, PopBlock and AlleyRunner ready to play"></td>
+<td width="50%"><img src="docs/media/desktop-app.webp" alt="The Jetsam desktop app showing the same three games with Play buttons"></td>
+</tr>
+<tr>
+<td align="center"><b>The hub</b>, on your own server</td>
+<td align="center"><b>The desktop app</b>, for playing offline</td>
+</tr>
+</table>
 
 Add more from **Add games** by pasting a GitHub link to any [Jetsam-compatible](docs/compatible-games.md) game. Making one? Copy [`examples/starter`](examples/starter).
 
-## More
+## Join in
 
-- [Run Jetsam at home](docs/self-hosting.md): settings, https, updates, backups
-- [Work on Jetsam](CONTRIBUTING.md)
+- **Ask, share or suggest something:** [Discussions](https://github.com/TeebooTed/jetsam/discussions)
+- **Something broken?** [Open an issue](https://github.com/TeebooTed/jetsam/issues/new)
+- **Want to help build it?** [Work on Jetsam](CONTRIBUTING.md)
+- **Running it at home:** [settings, https, updates and backups](docs/self-hosting.md)
 
 ## License
 
