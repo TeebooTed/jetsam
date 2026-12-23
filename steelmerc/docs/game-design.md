@@ -59,6 +59,10 @@ Awarded by the server at match end, as part of the signed match result. Clients 
 
 Leaving a match early earns nothing. A typical match earns about 20 to 30.
 
+### Daily challenges and pilot level
+
+Three challenges a day, the same for everyone, worked out from the UTC date (`constants/daily.ts`). Online matches count; finishing one pays 15 to 35 commendations, once. Progress is kept in the signed save as `daily: { day, progress }`. Pilot level and rank come from the service record (20 per match, 30 per win, 5 per kill), so nothing extra is saved. Neither affects combat.
+
 ### The suit ladder
 
 | Suit | Price | Requires owning | Base weight | Max tonnage | Hardpoints |
@@ -180,13 +184,26 @@ Each mech has eight zones. A zone's armor is a share of the mech's armor total. 
 | O (hold) | Heat override |
 | X | Zero throttle |
 | Tab | Scoreboard |
+| F | Ping the spot or enemy you're aiming at (teammates or party) |
 | V | Toggle first-person / third-person camera |
 
 Weapon groups default to: group 1 = all energy weapons, group 2 = all ballistic weapons, group 3 = all missiles. Chain-fire fires one weapon per click in turn instead of all together.
 
+## Controls (touch)
+
+Phones and tablets, held sideways. Left stick: up and down set the throttle, sideways steers, letting go stops. Drag anywhere on the right to aim. Buttons fire groups 1, 2 and 3 (they show ammo and light up when ready), jump, heat override, ping, view and score. A thumb holding a fire button can slide to aim. `?touch=1` turns it on anywhere for testing.
+
 ## Cockpit HUD
 
 Radar (300 m radius, shows team colors), heat gauge with the 70% and 100% marks, own damage diagram by zone, target readout (name, distance, damage diagram), throttle bar, weapon list with cooldown and ammo, and jump jet fuel.
+
+### Combat feedback
+
+A marker on the reticle for a hit (white), a broken part (gold) and a kill (red), with a line naming it; an arc toward whoever hit you, a red edge and camera shake (off with reduced motion).
+
+### Sound
+
+Everything is synthesized in the browser (`client/src/audio/audio.ts`), with no audio files: weapons, impacts, footsteps by weight, reactor hum, jets, heat, lock and shutdown tones, and a score that builds with the fighting. World sounds are panned and fade with distance. Volume settings stay in the browser.
 
 ## Paint
 
@@ -206,6 +223,12 @@ Radar (300 m radius, shows team colors), heat gauge with the 70% and 100% marks,
 | Survival | All players on one team | Survive waves of CPU mechs; each wave is larger and harder |
 
 Matches have up to 12 mechs. Real players take seats first; CPU mechs fill the rest.
+
+### Quick match, training and parties
+
+- **Play** starts a 3-minute offline free-for-all against 5 CPUs.
+- **Training** runs on the target range: walk, turn, aim, fire, lock missiles, jump, destroy a suit. Each step ends when you do it, and only covers what the suit has.
+- **Parties:** friends who share a 5-character code, a mode and a map land in one online match. In team battle the party shares a side against CPUs, with no public players. Codes exist only in server memory for the match. Pings reach your own side only.
 
 ## Maps (each 1 km × 1 km)
 

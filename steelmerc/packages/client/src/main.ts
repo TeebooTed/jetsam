@@ -21,6 +21,11 @@ import {
 } from "@steelmerc/shared";
 import { Input } from "./input/input";
 import { Hud } from "./hud/hud";
+import { Feedback } from "./hud/feedback";
+import { Pings } from "./hud/pings";
+import { Training } from "./game/training";
+import { TOUCH, TouchControls } from "./input/touch";
+import { audio } from "./audio/audio";
 import { buildMap } from "./render/scene";
 import { MechView } from "./render/mechView";
 import { Effects } from "./render/effects";
@@ -37,6 +42,8 @@ import { LocalSource } from "./game/local";
 import { NetSource } from "./game/net";
 import type { GameSource } from "./game/source";
 
+/** How far away a ping can land, m. */
+const PING_RANGE = 800;
 const PLAYER_ID = "player";
 /** The map being shown (backdrop) or played. Swapped at launch. */
 let map: shared.MapDef = TIDE_FLATS;
@@ -65,11 +72,11 @@ function buildLocalWorld(choice: Launch): WorldState {
       mapId: map.id,
       seed: (Math.random() * 2 ** 31) | 0,
       player: { id: PLAYER_ID, name: "You", config },
-      cpuCount: 11,
+      cpuCount: choice.short ? shared.SHORT_CPUS : 11,
       // Dev-only: ?duration=60 shortens a match for testing.
-      duration: import.meta.env.DEV
-        ? Number(new URLSearchParams(location.search).get("duration")) || undefined
-        : undefined,
+      duration:
+        (import.meta.env.DEV && Number(new URLSearchParams(location.search).get("duration"))) ||
+        (choice.short ? shared.SHORT_DURATION : undefined),
     });
   }
   const mechs: MechState[] = [
@@ -165,6 +172,10 @@ let lastBackdrop = performance.now();
   requestAnimationFrame(backdropFrame);
 })(performance.now());
 
+// Browsers allow sound only after a click or key press.
+for (const type of ["pointerdown", "keydown"] as const)
+  addEventListener(type, () => audio.unlock(), { capture: true });
+
 const hudRoot = document.getElementById("hud")!;
 void boot();
 
@@ -195,6 +206,8 @@ async function boot(): Promise<void> {
   backdrop = "map";
   return launch({
     mode: l.mode,
+    short: l.short,
+    training: l.training,
     map: l.map,
     difficulty: l.difficulty,
     suit: l.mech,
@@ -248,6 +261,18 @@ function runGame(source: GameSource, choice: Launch): void {
   let rosterVersion = -1;
   const input = new Input(canvas);
   let hud: Hud | null = null;
+  const feedback = new Feedback(hudRoot);
+  const pings = new Pings(hudRoot);
+  const training = choice.training ? new Training(hudRoot, TOUCH) : null;
+  let touch: TouchControls | null = null;
+  if (TOUCH) {
+    input.useTouch();
+    touch = new TouchControls(hudRoot, input);
+    hudRoot.insertAdjacentHTML(
+      "beforeend",
+      `<div class="rotate-hint">Turn your phone sideways to play</div>`,
+    );
+  }
   let thirdPerson = false;
   let aimSet = false;
   const lobby = document.createElement("div");
@@ -279,6 +304,7 @@ function runGame(source: GameSource, choice: Launch): void {
   let fpsSmooth = 60;
   const lockVec = new THREE.Vector3();
   const camPos = new THREE.Vector3();
+  const lookDir = new THREE.Vector3();
 
   function frame(now: number): void {
     const frameDt = Math.min(0.25, (now - last) / 1000);
@@ -328,7 +354,26 @@ function runGame(source: GameSource, choice: Launch): void {
     }
     effects.onEvents(f.events, (id) => world.mechs.find((m) => m.id === id)?.pos ?? null);
     if (hud && me) hud.onEvents(f.events, world, me.id);
+    if (me) feedback.onEvents(f.events, world, me.id);
+    audio.onEvents(f.events, world, me?.id ?? null);
+    if (me) {
+      training?.update(me, f.events, frameDt);
+      touch?.update(me);
+    }
+    for (const p of source.takePings()) {
+      pings.add(p);
+      audio.ping();
+    }
 
+    if (input.takePing() && me && !me.destroyed) {
+      const def = getMechDef(me.defId);
+      const eye = eyePosition(me, def);
+      const aim = aimAngles(me, def, world.time);
+      const dir = dirFromYawPitch(aim.yaw, aim.pitch);
+      const hit = shared.castRay(world.mechs, map, eye, dir, PING_RANGE, me.id);
+      const foe = world.mechs.find((m) => m.id === hit?.mechId && shared.isEnemy(me, m));
+      if (hit) source.sendPing({ from: me.id, pos: hit.point, targetId: foe?.id ?? null });
+    }
     if (input.takeCameraToggle()) thirdPerson = !thirdPerson;
 
     // Mechs (interpolated; a respawned mech snaps to its new spot).
@@ -399,6 +444,17 @@ function runGame(source: GameSource, choice: Launch): void {
       camera.position.set(Math.sin(a) * 380, 140, Math.cos(a) * 380);
       camera.lookAt(0, 0, 0);
     }
+    const look = camera.getWorldDirection(lookDir);
+    const camYaw = Math.atan2(-look.x, -look.z);
+    if (me) {
+      const shake = feedback.update(world, me, camYaw, frameDt);
+      if (!me.destroyed) {
+        camera.rotation.y += shake.yaw;
+        camera.rotation.x += shake.pitch;
+      }
+    }
+    audio.update(world, me, { ...camera.position, yaw: camYaw }, frameDt);
+    pings.update(world, camera, frameDt);
     camPos.copy(camera.position);
 
     let lockScreen: { x: number; y: number } | null = null;
@@ -440,6 +496,9 @@ function runGame(source: GameSource, choice: Launch): void {
       source,
       input,
       renderer,
+      audio,
+      training,
+      pings,
       shared,
       choice,
       get thirdPerson() {

@@ -23,7 +23,7 @@ const check = (name, ok, detail) => {
     if (m.type() === "error") errs.push(m.text());
   });
   await p.goto("http://localhost:5173/?mode=range&suit=corsair");
-  await p.waitForTimeout(2000);
+  await p.waitForFunction(() => window.__steelmerc?.world?.time > 0.5, null, { timeout: 60000 });
   await p.mouse.click(480, 270);
   await p.waitForTimeout(300);
   const me = () =>
@@ -263,22 +263,22 @@ const check = (name, ok, detail) => {
 
   // 4. Dummy arm → its weapons die; center torso → dummy destroyed.
   // Earlier checks can shove Target 1 (mech collision), so aim at where it stands now.
-  const aimAt = (local) =>
-    p.evaluate((local) => {
+  const aimAt = (zone) =>
+    p.evaluate((zone) => {
       const g = window.__steelmerc,
         sh = g.shared,
         w = g.world,
         m = w.mechs[0],
         d = w.mechs[1],
         def = sh.getMechDef("corsair");
-      const t = sh.localToWorld(local, d.legYaw + d.torsoTwist, d.pos);
+      const t = sh.localToWorld(def.zones[zone].center, d.legYaw + d.torsoTwist, d.pos);
       const e = sh.eyePosition(m, def);
       const dx = t.x - e.x,
         dy = t.y - e.y,
         dz = t.z - e.z;
       g.input.aimYaw = Math.atan2(-dx, -dz);
       g.input.aimPitch = Math.atan2(dy, Math.hypot(dx, dz));
-    }, local);
+    }, zone);
   await set(() => {
     const w = window.__steelmerc.world,
       m = w.mechs[0],
@@ -291,9 +291,9 @@ const check = (name, ok, detail) => {
     m.throttle = 0;
   });
   await waitSim(0.2);
-  await aimAt([-3.35, 5.6, -0.2]);
+  await aimAt("left_arm");
   await waitSim(1);
-  await aimAt([-3.35, 5.6, -0.2]);
+  await aimAt("left_arm");
   await p.keyboard.down("KeyO");
   for (let i = 0; i < 40; i++) {
     await set(() => {
@@ -319,9 +319,9 @@ const check = (name, ok, detail) => {
     d.la === 0 && d.w.every((x) => x === false),
     `arm structure ${d.la}, arm weapons ready=${JSON.stringify(d.w)}`,
   );
-  await aimAt([0, 6.4, 0]);
+  await aimAt("center_torso");
   await waitSim(0.6);
-  await aimAt([0, 6.4, 0]);
+  await aimAt("center_torso");
   for (let i = 0; i < 60; i++) {
     await set(() => {
       window.__steelmerc.world.mechs[0].heat = 0;

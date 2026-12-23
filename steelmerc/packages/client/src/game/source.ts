@@ -10,7 +10,10 @@ export interface Debrief {
   /** What happened to the save: still writing, written, kept for retry, or failed. */
   saved: "saving" | "saved" | "pending" | "failed" | "guest";
   achievements: { code: string; name: string }[];
+  /** Daily challenges this match finished. */
+  challenges: { text: string; reward: number }[];
 }
+import type { Ping } from "../hud/pings";
 import type { Input } from "../input/input";
 
 /** What the renderer needs each frame, from a local simulation or a network match. */
@@ -41,6 +44,9 @@ export interface GameSource {
     emblem: string;
   } | null;
   leave(): void;
+  /** Send a ping to teammates; and pings received since the last call. */
+  sendPing(p: Ping): void;
+  takePings(): Ping[];
   /** Rewards for this match once the server has sent them. */
   debrief?(): Debrief | null;
 }

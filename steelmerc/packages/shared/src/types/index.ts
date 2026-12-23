@@ -118,7 +118,16 @@ export interface Projectile {
 export type SimEvent =
   | { type: "shot"; mechId: string; weapon: WeaponId; mount: number; from: Vec3; to: Vec3 }
   | { type: "charge"; mechId: string; mount: number }
-  | { type: "hit"; mechId: string; zone: ZoneId; point: Vec3; damage: number; weapon: WeaponId }
+  | {
+      type: "hit";
+      mechId: string;
+      zone: ZoneId;
+      point: Vec3;
+      damage: number;
+      weapon: WeaponId;
+      /** Who fired it. */
+      by: string | null;
+    }
   | { type: "impact"; point: Vec3; weapon: WeaponId }
   | { type: "zone_destroyed"; mechId: string; zone: ZoneId }
   | { type: "mech_destroyed"; mechId: string; killerId: string | null }

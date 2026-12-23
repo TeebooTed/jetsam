@@ -12,3 +12,4 @@ export * from "./progression";
 export * from "./match";
 export * from "./ai";
 export * from "./paint";
+export * from "./daily";

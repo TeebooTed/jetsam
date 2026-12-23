@@ -167,6 +167,12 @@ export class Suit {
       hl.rotation.x = hr.rotation.x = rest.hip - 0.3;
       kl.rotation.x = kr.rotation.x = rest.knee - 0.55;
     }
+    // Plates that ride over a joint move only part of the way with it.
+    if (r.kneecaps) {
+      r.kneecaps[0].rotation.x = kl.rotation.x * 0.5;
+      r.kneecaps[1].rotation.x = kr.rotation.x * 0.5;
+    }
+    for (const s of r.pauldrons ?? []) s.rotation.x = -p.pitch * 0.6;
     this.torso.rotation.x = rest.lean;
     // Keep the soles flat.
     al.rotation.x = -(hl.rotation.x + kl.rotation.x);

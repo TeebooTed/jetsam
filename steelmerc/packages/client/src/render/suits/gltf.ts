@@ -241,6 +241,10 @@ export function buildFromModel(
   for (const [name, o] of byName)
     if (name.startsWith("spin") && o instanceof THREE.Group) spinners.push(o);
   const g = (n: string) => find(n) as THREE.Group;
+  const pair = (n: string): [THREE.Object3D, THREE.Object3D] | undefined => {
+    const [l, r] = [byName.get(`${n}_L`), byName.get(`${n}_R`)];
+    return l && r ? [l, r] : undefined;
+  };
   return {
     rig: {
       hips: [g("hip_L"), g("hip_R")],
@@ -248,6 +252,8 @@ export function buildFromModel(
       ankles: [g("ankle_L"), g("ankle_R")],
       arms: { left_arm: g("arm_L"), right_arm: g("arm_R") },
       spinners,
+      kneecaps: pair("kneecap"),
+      pauldrons: pair("pauldron"),
     },
     zoneMaterials,
     near,

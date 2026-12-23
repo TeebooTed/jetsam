@@ -73,23 +73,23 @@ export const CORSAIR: MechDef = {
   heatSinks: 12,
   jumpJets: true,
   radius: 2.6,
-  eye: [0, 8.6, -1.0],
+  // Measured on the authored model (scripts/suit-split prints these); the coded suit is its fallback.
+  eye: [0, 7.99, -1.06],
   zones: {
-    left_leg: { frame: "legs", center: [-1.3, 2.5, 0], half: [0.75, 2.5, 0.9] },
-    right_leg: { frame: "legs", center: [1.3, 2.5, 0], half: [0.75, 2.5, 0.9] },
-    center_torso: { frame: "torso", center: [0, 6.4, 0], half: [1.1, 1.4, 1.2] },
-    left_torso: { frame: "torso", center: [-1.95, 6.3, 0.1], half: [0.85, 1.3, 1.1] },
-    right_torso: { frame: "torso", center: [1.95, 6.3, 0.1], half: [0.85, 1.3, 1.1] },
-    left_arm: { frame: "torso", center: [-3.35, 5.5, -0.3], half: [0.7, 1.9, 0.9] },
-    right_arm: { frame: "torso", center: [3.35, 5.6, -1.1], half: [0.65, 1.8, 1.6] },
-    head: { frame: "torso", center: [0, 8.4, -0.4], half: [0.75, 0.6, 0.75] },
+    left_leg: { frame: "legs", center: [-1.53, 2.68, -0.17], half: [1.01, 2.67, 1.47] },
+    right_leg: { frame: "legs", center: [1.91, 2.82, -0.36], half: [1.36, 2.79, 1.41] },
+    center_torso: { frame: "torso", center: [0, 6.34, 0.31], half: [0.78, 1.12, 1.5] },
+    left_torso: { frame: "torso", center: [-1.1, 7.19, 0.71], half: [0.31, 1.23, 1.42] },
+    right_torso: { frame: "torso", center: [1.38, 7.26, 0.61], half: [0.6, 1.27, 1.38] },
+    left_arm: { frame: "torso", center: [-2.27, 6.22, -0.68], half: [0.86, 1.58, 1.55] },
+    right_arm: { frame: "torso", center: [2.68, 6.83, -1.52], half: [0.7, 1.04, 2.11] },
+    head: { frame: "torso", center: [-0.02, 8.1, -0.39], half: [0.62, 0.63, 0.72] },
   },
   mounts: [
-    // Muzzles sit at the barrel tips of the Corsair suit model (client render/suits/corsair.ts).
-    { weapon: "pulse_laser", zone: "left_arm", muzzle: [-3.95, 5.0, -1.5] },
-    { weapon: "pulse_laser", zone: "right_arm", muzzle: [3.35, 4.3, -4.1] },
-    { weapon: "autocannon", zone: "right_torso", muzzle: [1.95, 6.95, -3.3] },
-    { weapon: "missile_rack", zone: "left_torso", muzzle: [-1.95, 8.2, -0.95] },
+    { weapon: "pulse_laser", zone: "left_arm", muzzle: [-2.18, 4.76, -2.16] },
+    { weapon: "pulse_laser", zone: "right_arm", muzzle: [2.51, 6.45, -3.73] },
+    { weapon: "autocannon", zone: "right_torso", muzzle: [0.69, 7.07, -1.06] },
+    { weapon: "missile_rack", zone: "left_torso", muzzle: [-1.5, 7.94, 1.2] },
   ],
 };
 
@@ -97,7 +97,7 @@ type V3 = readonly [number, number, number];
 const sc = (v: V3, k: number): V3 => [v[0] * k, v[1] * k, v[2] * k];
 
 /**
- * Hit boxes, eye and muzzles for the other suits are measured on their models in build units
+ * Hit boxes, eye and muzzles for the Gull are measured on its model in build units
  * (render/suits/*.ts) and multiplied by the suit's render scale here, so they line up.
  */
 function scaled(
@@ -157,7 +157,7 @@ export const GULL: MechDef = {
   ),
 };
 
-/** Breakwater (heavy): render scale 1.12. */
+/** Breakwater (heavy). */
 export const BREAKWATER: MechDef = {
   id: "breakwater",
   name: "Breakwater",
@@ -174,31 +174,29 @@ export const BREAKWATER: MechDef = {
   heatSinks: 14,
   jumpJets: false,
   radius: 3.1,
-  ...scaled(
-    1.12,
-    [0, 8.2, -1.3],
-    {
-      left_leg: { frame: "legs", center: [-1.45, 2.35, 0], half: [0.8, 2.35, 1.0] },
-      right_leg: { frame: "legs", center: [1.45, 2.35, 0], half: [0.8, 2.35, 1.0] },
-      center_torso: { frame: "torso", center: [0, 6.3, 0.1], half: [1.4, 1.45, 1.25] },
-      left_torso: { frame: "torso", center: [-2.15, 6.95, 0.15], half: [0.8, 2.0, 1.1] },
-      right_torso: { frame: "torso", center: [2.15, 6.95, 0.15], half: [0.8, 2.0, 1.1] },
-      left_arm: { frame: "torso", center: [-3.55, 5.85, -0.6], half: [0.8, 1.95, 1.3] },
-      right_arm: { frame: "torso", center: [3.55, 5.85, -0.8], half: [0.8, 1.95, 1.6] },
-      head: { frame: "torso", center: [0, 8.2, -0.55], half: [0.7, 0.6, 0.75] },
-    },
-    [
-      { weapon: "beam_cannon", zone: "right_arm", muzzle: [3.55, 4.55, -4.44] },
-      { weapon: "autocannon", zone: "left_arm", muzzle: [-3.55, 4.54, -4.0] },
-      { weapon: "autocannon", zone: "left_torso", muzzle: [-2.15, 5.7, -3.45] },
-      { weapon: "missile_rack", zone: "right_torso", muzzle: [2.0, 8.25, -0.55] },
-      { weapon: "missile_rack", zone: "left_torso", muzzle: [-2.0, 8.25, -0.55] },
-      { weapon: "scattergun", zone: "center_torso", muzzle: [0, 5.6, -2.8] },
-    ],
-  ),
+  // Measured on the authored model (scripts/suit-split prints these); the coded suit is its fallback.
+  eye: [0, 8.94, -1.3],
+  zones: {
+    left_leg: { frame: "legs", center: [-1.82, 3.14, -0.03], half: [1.25, 3.11, 1.82] },
+    right_leg: { frame: "legs", center: [2.17, 3.14, -0.05], half: [1.39, 3.11, 1.74] },
+    center_torso: { frame: "torso", center: [0, 7.2, -0.02], half: [1.04, 1.2, 1.5] },
+    left_torso: { frame: "torso", center: [-1.68, 8.03, 0.75], half: [0.64, 1.42, 1.71] },
+    right_torso: { frame: "torso", center: [1.4, 8.24, 0.63], half: [0.36, 1.5, 1.88] },
+    left_arm: { frame: "torso", center: [-3.15, 7, -0.4], half: [0.84, 1.94, 2.19] },
+    right_arm: { frame: "torso", center: [3.07, 7.68, -1.46], half: [1.31, 1.58, 3.15] },
+    head: { frame: "torso", center: [-0.17, 9.04, -0.54], half: [0.71, 0.63, 0.8] },
+  },
+  mounts: [
+    { weapon: "beam_cannon", zone: "right_arm", muzzle: [3.36, 7.01, -4.68] },
+    { weapon: "autocannon", zone: "left_arm", muzzle: [-2.87, 5.08, -2.53] },
+    { weapon: "autocannon", zone: "left_torso", muzzle: [-0.94, 7.49, -1.56] },
+    { weapon: "missile_rack", zone: "right_torso", muzzle: [1.25, 9.46, 1.25] },
+    { weapon: "missile_rack", zone: "left_torso", muzzle: [-1.35, 9.36, 1.25] },
+    { weapon: "scattergun", zone: "center_torso", muzzle: [0, 7.07, -1.46] },
+  ],
 };
 
-/** Kraken (assault): render scale 1.22. */
+/** Kraken (assault). */
 export const KRAKEN: MechDef = {
   id: "kraken",
   name: "Kraken",
@@ -215,29 +213,27 @@ export const KRAKEN: MechDef = {
   heatSinks: 16,
   jumpJets: false,
   radius: 3.6,
-  ...scaled(
-    1.22,
-    [0, 8.05, -1.3],
-    {
-      left_leg: { frame: "legs", center: [-1.55, 2.3, 0], half: [0.9, 2.3, 1.1] },
-      right_leg: { frame: "legs", center: [1.55, 2.3, 0], half: [0.9, 2.3, 1.1] },
-      center_torso: { frame: "torso", center: [0, 6.4, 0.15], half: [1.5, 1.5, 1.3] },
-      left_torso: { frame: "torso", center: [-2.35, 7.2, 0.2], half: [0.95, 2.3, 1.15] },
-      right_torso: { frame: "torso", center: [2.35, 6.9, 0.2], half: [0.95, 2.0, 1.15] },
-      left_arm: { frame: "torso", center: [-4.0, 5.5, -0.4], half: [0.95, 2.4, 1.3] },
-      right_arm: { frame: "torso", center: [4.0, 5.75, -1.8], half: [0.95, 2.3, 2.6] },
-      head: { frame: "torso", center: [0, 8.1, -0.6], half: [0.6, 0.45, 0.65] },
-    },
-    [
-      { weapon: "beam_cannon", zone: "left_arm", muzzle: [-4.75, 4.53, -1.67] },
-      { weapon: "beam_cannon", zone: "right_arm", muzzle: [4.0, 4.24, -5.83] },
-      { weapon: "autocannon", zone: "left_torso", muzzle: [-2.35, 5.65, -3.66] },
-      { weapon: "autocannon", zone: "right_torso", muzzle: [2.35, 5.65, -3.66] },
-      { weapon: "missile_rack", zone: "left_torso", muzzle: [-2.3, 8.55, -0.5] },
-      { weapon: "missile_rack", zone: "right_torso", muzzle: [2.3, 8.1, -0.4] },
-      { weapon: "scattergun", zone: "center_torso", muzzle: [0, 5.55, -3.05] },
-    ],
-  ),
+  // Measured on the authored model (scripts/suit-split prints these); the coded suit is its fallback.
+  eye: [0, 9.67, -1.71],
+  zones: {
+    left_leg: { frame: "legs", center: [-2.03, 3.26, -0.49], half: [1.32, 3.25, 2.15] },
+    right_leg: { frame: "legs", center: [2.2, 3.29, -0.57], half: [1.45, 3.24, 2.33] },
+    center_torso: { frame: "torso", center: [0, 7.54, -0.48], half: [1.03, 1.68, 1.5] },
+    left_torso: { frame: "torso", center: [-2.1, 8.98, 0.51], half: [1.08, 2.26, 1.78] },
+    right_torso: { frame: "torso", center: [1.37, 8.22, 0.45], half: [0.35, 1.74, 1.99] },
+    left_arm: { frame: "torso", center: [-3.28, 7.53, -0.6], half: [0.6, 2.2, 1.94] },
+    right_arm: { frame: "torso", center: [2.96, 7.85, -2.58], half: [1.24, 1.92, 3.87] },
+    head: { frame: "torso", center: [-0.01, 9.7, -0.99], half: [0.49, 0.48, 0.71] },
+  },
+  mounts: [
+    { weapon: "beam_cannon", zone: "left_arm", muzzle: [-2.94, 5.43, -2.7] },
+    { weapon: "beam_cannon", zone: "right_arm", muzzle: [3.51, 7.03, -6.38] },
+    { weapon: "autocannon", zone: "left_torso", muzzle: [-1.14, 8.07, -1.82] },
+    { weapon: "autocannon", zone: "right_torso", muzzle: [1.14, 8.07, -1.82] },
+    { weapon: "missile_rack", zone: "left_torso", muzzle: [-2.17, 10.52, -1.25] },
+    { weapon: "missile_rack", zone: "right_torso", muzzle: [1.14, 9.95, -0.34] },
+    { weapon: "scattergun", zone: "center_torso", muzzle: [0, 6.7, -1.71] },
+  ],
 };
 
 /** The suit ladder, lightest first (game-design.md › Progression). */

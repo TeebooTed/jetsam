@@ -8,6 +8,7 @@ import {
   type SimEvent,
   type WorldState,
 } from "@steelmerc/shared";
+import type { Ping } from "../hud/pings";
 import type { Input } from "../input/input";
 import type { GameFrame, GameSource } from "./source";
 
@@ -54,6 +55,14 @@ export class LocalSource implements GameSource {
   }
 
   leave(): void {}
+
+  private pings: Ping[] = [];
+  sendPing(p: Ping): void {
+    this.pings.push(p);
+  }
+  takePings(): Ping[] {
+    return this.pings.splice(0);
+  }
 
   /** Dev hook access. */
   get current(): WorldState {

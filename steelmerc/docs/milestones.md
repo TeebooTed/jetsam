@@ -74,3 +74,8 @@ Status (2026-11-20): gameplay built; art pending the owner's decision. Wreck Yar
 
 Status (2026-11-21): built except the paint-scheme avatar item, which waits on a vocabulary decision (`open-questions.md`). At match end the server computes each still-connected player's result from its own simulation (commendations per `game-design.md`, win/loss, kills, deaths), applies it to the save, signs it and writes it, and appends newly earned achievements (signed `jetsam:Achievement` records in `shared/achievements/steelmerc.ttl`) in the same checkpoint. Players who leave early get nothing; guests see their result but nothing is saved. The end screen shows the breakdown, new achievements and whether the save reached the pod. A stand-in second game (`packages/jetsam/scripts/second-game.ts`) finds the achievements through the Type Index and verifies them with only Steelmerc's public key. Friends: after the player approves in the hangar's Pilot tab, the server reads their friend graph from the pod at each login (memory only); the approval is kept in their pod's `steelmerc/settings.ttl`. Acceptance: `scripts/m6-acceptance.cjs` passes.
 
+## After M6: first-session and return-play features
+
+Sound, combat feedback, training and one-button Play, quick matches, daily challenges and pilot levels, parties and pings, touch controls. See `game-design.md`.
+
+Status (2026-12-23): built.

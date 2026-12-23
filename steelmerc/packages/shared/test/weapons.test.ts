@@ -2,7 +2,14 @@
 // SPDX-License-Identifier: Apache-2.0
 
 import { describe, expect, it } from "vitest";
-import { CHAIN_FIRE_INTERVAL, WEAPONS, coneDirection, angleBetween, type MechState } from "../src";
+import {
+  CORSAIR,
+  CHAIN_FIRE_INTERVAL,
+  WEAPONS,
+  coneDirection,
+  angleBetween,
+  type MechState,
+} from "../src";
 import { DT, OPEN, find, input, mech, run, world } from "./helpers";
 
 const fire1 = [true, false, false] as [boolean, boolean, boolean];
@@ -174,9 +181,16 @@ describe("scattergun", () => {
     const p = withWeapon(mech("p", OPEN.x, OPEN.z), 2, "scattergun");
     const near = mech("d", OPEN.x, OPEN.z - 30, Math.PI, "dummy");
     let w = world([p, near]);
-    w = run(w, 0.3, (w) => ({ p: input(find(w, "p"), { aimPitch: Math.atan2(6.4 - 8.6, 29) }) }));
+    w = run(w, 0.3, (w) => ({
+      p: input(find(w, "p"), {
+        aimPitch: Math.atan2(CORSAIR.zones.center_torso.center[1] - CORSAIR.eye[1], 29),
+      }),
+    }));
     w = run(w, DT, (w) => ({
-      p: input(find(w, "p"), { aimPitch: Math.atan2(6.4 - 8.6, 29), fire: fire2 }),
+      p: input(find(w, "p"), {
+        aimPitch: Math.atan2(CORSAIR.zones.center_torso.center[1] - CORSAIR.eye[1], 29),
+        fire: fire2,
+      }),
     }));
     const pellets = w.events.filter((e) => e.type === "shot");
     expect(pellets).toHaveLength(8);

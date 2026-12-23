@@ -9,3 +9,5 @@ with the reasons in the browser console, and the coded suit is used.
 coded suit in this format, as a reference for artists.
 
 `gull.glb` is built by `scripts/convert-suit-model.mjs` from the owner's source model; re-run it rather than editing the file.
+
+`corsair.glb`, `breakwater.glb` and `kraken.glb` are built by `scripts/suit-split/split.py` (see `docs/art-direction.md`).

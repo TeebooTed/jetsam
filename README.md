@@ -21,14 +21,16 @@ Three open-source games you host yourself. Your progress is kept in your own [So
 
 ### Steelmerc
 
-Mech combat, alone or in online matches. Manage your heat, pick your shots, and aim for the parts that matter.
+Mech combat, alone, online or in a party with friends. Manage your heat, pick your shots, and aim for the parts that matter. New pilots get a two-minute training course.
 
-<img src="docs/media/steelmerc.webp" width="100%" alt="A green mech trades fire with other mechs beside a crashed ship on a dusty plain">
+<img src="docs/media/steelmerc.webp" width="100%" alt="A blue and white mech strides and jumps across a dusty plain, trading fire with other mechs beside a crashed ship">
+
+<img src="docs/media/mechs.webp" width="100%" alt="The four mechs: Gull, light, 25 tons; Corsair, medium, 45 tons; Breakwater, heavy, 70 tons; Kraken, assault, 95 tons">
 
 <details>
 <summary><b>See the view from the cockpit</b></summary>
 <br>
-<img src="docs/media/steelmerc-cockpit.webp" width="100%" alt="The cockpit view: radar, target, heat and weapon displays around a laser shot at a distant mech">
+<img src="docs/media/steelmerc-cockpit.webp" width="100%" alt="The cockpit view: radar, target, heat and weapon displays around a fight with two other mechs">
 </details>
 
 <table>

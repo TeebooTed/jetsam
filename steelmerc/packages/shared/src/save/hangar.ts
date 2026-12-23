@@ -266,6 +266,8 @@ export function isSavePayload(p: unknown): p is SavePayload {
     !!s.hangar.mechs[s.hangar.activeMech] &&
     typeof s.armory === "object" &&
     !!s.record &&
+    (s.daily === undefined ||
+      (typeof s.daily?.day === "string" && Array.isArray(s.daily.progress))) &&
     !!s.unlocks
   );
 }

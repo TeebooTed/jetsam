@@ -86,6 +86,7 @@ describe("snapshot rows", () => {
             point: { x: 1.23, y: 4.5, z: -6 },
             damage: 5,
             weapon: "pulse_laser",
+            by: "a",
           },
           { type: "mech_destroyed", mechId: "b", killerId: "a" },
           {
@@ -109,6 +110,7 @@ describe("snapshot rows", () => {
       point: { x: 1.2, y: 4.5, z: -6 },
       damage: 5,
       weapon: "pulse_laser",
+      by: "a",
     });
     expect(evs[1]).toEqual({ type: "mech_destroyed", mechId: "b", killerId: "a" });
     expect(evs[2]).toMatchObject({

@@ -823,6 +823,384 @@ body {
 .hangar-panel .launch .primary {
   font-size: 13px;
 }
+
+/* Combat feedback */
+.hitmark,
+.callout,
+.hit-arc {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  transform: translate(-50%, -50%);
+  opacity: 0;
+}
+.hitmark {
+  width: 44px;
+  height: 44px;
+  color: #fff;
+}
+.hitmark.part {
+  color: var(--warn);
+}
+.hitmark.kill {
+  color: var(--danger);
+  scale: 1.35;
+}
+.callout {
+  top: calc(50% - 74px);
+  font-size: 16px;
+  font-weight: bold;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  white-space: nowrap;
+  color: var(--warn);
+}
+.callout.kill {
+  color: var(--danger);
+}
+.hit-arc {
+  width: 230px;
+  height: 230px;
+  border-radius: 50%;
+  border: 6px solid transparent;
+  border-top-color: var(--danger);
+  -webkit-mask: conic-gradient(from -28deg, #000 56deg, transparent 0);
+  mask: conic-gradient(from -28deg, #000 56deg, transparent 0);
+}
+.hurt-edge {
+  position: absolute;
+  inset: 0;
+  opacity: 0;
+  box-shadow: inset 0 0 110px 20px rgba(255, 60, 30, 0.75);
+}
+.settings {
+  margin-top: 12px;
+  pointer-events: auto;
+}
+.settings label {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-top: 5px;
+}
+.settings label span {
+  width: 120px;
+}
+.settings input[type="range"] {
+  flex: 1;
+  accent-color: var(--hud);
+}
+.menu .play {
+  width: 100%;
+  margin: 10px 0;
+  padding: 14px;
+  text-align: center;
+  color: #06120e;
+  background: var(--hud);
+}
+.menu .play b {
+  font-size: 20px;
+  letter-spacing: 0.25em;
+  color: #06120e;
+}
+.menu .play span {
+  color: #06120e;
+  opacity: 0.8;
+}
+
+/* Training, pings, parties */
+.training {
+  left: 50%;
+  top: 74px;
+  transform: translateX(-50%);
+  width: min(430px, 60vw);
+  text-align: center;
+  background: rgba(8, 20, 18, 0.82);
+}
+.training h2 {
+  margin: 4px 0;
+  font-size: 18px;
+  color: #fff;
+}
+.training p {
+  margin: 4px 0;
+  line-height: 1.5;
+}
+.training.finished {
+  top: 40%;
+  z-index: 6;
+  pointer-events: auto;
+}
+.training button {
+  font: inherit;
+  color: #06120e;
+  background: var(--hud);
+  border: 0;
+  padding: 10px 18px;
+  margin: 8px 0 4px;
+  cursor: pointer;
+}
+.ping {
+  position: absolute;
+  transform: translate(-50%, -130%);
+  white-space: nowrap;
+  font-size: 11px;
+  color: #7fd6ff;
+  text-align: center;
+}
+.ping::after {
+  content: "▼";
+  display: block;
+  font-size: 16px;
+  line-height: 1;
+}
+.ping.enemy {
+  color: var(--danger);
+}
+.menu .train {
+  width: 100%;
+  margin-bottom: 14px;
+}
+.party-row {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  margin: 6px 0;
+}
+.party-row .code {
+  font-size: 18px;
+  letter-spacing: 0.2em;
+  color: #fff;
+}
+.party-row input {
+  font: inherit;
+  width: 90px;
+  padding: 8px;
+  color: #fff;
+  background: #06120e;
+  border: 1px solid var(--hud-dim);
+  text-transform: uppercase;
+}
+.party .note {
+  margin: 0 0 10px;
+  opacity: 0.8;
+}
+.level-bar {
+  height: 6px;
+  margin: 6px 0 14px;
+  border: 1px solid var(--hud-dim);
+}
+.level-bar i {
+  display: block;
+  height: 100%;
+  background: var(--hud);
+}
+
+/* Touch */
+.touch-controls {
+  position: absolute;
+  inset: 0;
+  z-index: 4;
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
+}
+.touch-controls > * {
+  position: absolute;
+  pointer-events: auto;
+  touch-action: none;
+}
+.stick-zone {
+  left: 0;
+  top: 40%;
+  bottom: 0;
+  width: 42%;
+}
+.stick {
+  position: absolute;
+  left: 104px;
+  top: calc(100% - 96px);
+  width: 112px;
+  height: 112px;
+  margin: -56px;
+  border: 2px solid var(--hud-dim);
+  border-radius: 50%;
+}
+.stick i {
+  position: absolute;
+  inset: 32px;
+  border-radius: 50%;
+  background: var(--hud-dim);
+}
+.aim-zone {
+  right: 0;
+  top: 0;
+  bottom: 0;
+  width: 58%;
+}
+.touch-controls button {
+  font: inherit;
+  font-weight: bold;
+  color: var(--hud);
+  background: rgba(8, 20, 18, 0.55);
+  border: 2px solid var(--hud-dim);
+  border-radius: 50%;
+  padding: 0;
+}
+.touch-controls .fire {
+  width: 68px;
+  height: 68px;
+  font-size: 22px;
+}
+.touch-controls .fire small {
+  display: block;
+  font-size: 10px;
+}
+.touch-controls .ready {
+  border-color: var(--hud);
+  color: #fff;
+}
+.touch-controls .on {
+  background: rgba(156, 255, 201, 0.4);
+}
+.touch-controls .g1 {
+  right: 24px;
+  bottom: 24px;
+  width: 86px;
+  height: 86px;
+}
+.touch-controls .g2 {
+  right: 124px;
+  bottom: 18px;
+}
+.touch-controls .g3 {
+  right: 104px;
+  bottom: 100px;
+}
+.touch-controls .jump-btn {
+  right: 20px;
+  bottom: 124px;
+  width: 64px;
+  height: 64px;
+  font-size: 12px;
+}
+.touch-controls .small {
+  height: 44px;
+  min-width: 58px;
+  border-radius: 6px;
+  border-width: 1px;
+  font-size: 10px;
+}
+.touch-controls .vent {
+  right: 206px;
+  bottom: 18px;
+  width: 74px;
+}
+.touch-controls .ping-btn {
+  right: 206px;
+  bottom: 70px;
+  width: 74px;
+}
+.touch-controls .view-btn {
+  left: 128px;
+  top: 58px;
+}
+.touch-controls .score-btn {
+  left: 128px;
+  top: 10px;
+}
+.touch .weapons,
+.touch .twist {
+  display: none;
+}
+.touch .self {
+  left: 8px;
+  top: 126px;
+  bottom: auto;
+  padding: 4px 6px;
+  scale: 0.62;
+  transform-origin: top left;
+}
+.touch .radar {
+  left: 8px;
+  top: 8px;
+  padding: 2px;
+}
+.touch .radar canvas {
+  width: 106px !important;
+  height: 106px !important;
+}
+.touch .target {
+  right: 8px;
+  top: 8px;
+  width: 160px;
+  padding: 4px 8px;
+}
+.touch .heat {
+  top: 48px;
+  bottom: auto;
+  left: 206px;
+  right: 190px;
+  padding: 3px 8px;
+}
+.touch .banner {
+  top: 96px;
+  bottom: auto;
+  font-size: 13px;
+  white-space: nowrap;
+}
+.touch .training:not(.finished) {
+  top: auto;
+  bottom: 8px;
+  left: 172px;
+  right: 292px;
+  width: auto;
+  transform: none;
+  padding: 4px 10px;
+  font-size: 11px;
+}
+.touch .training h2 {
+  font-size: 14px;
+  margin: 2px 0;
+}
+.touch .training p {
+  line-height: 1.3;
+}
+.rotate-hint {
+  display: none;
+}
+@media (orientation: portrait) {
+  .touch .rotate-hint {
+    position: absolute;
+    inset: 0;
+    z-index: 9;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 18px;
+    background: #06120e;
+    pointer-events: auto;
+  }
+}
+/* Menus have to scroll on short screens. */
+.overlay.menu,
+.overlay.end {
+  overflow-y: auto;
+}
+@media (max-height: 760px) {
+  .overlay.menu,
+  .overlay.end {
+    align-items: flex-start;
+  }
+}
+@media (max-width: 760px) {
+  .menu .card {
+    min-width: 0;
+    width: 96vw;
+    padding: 14px;
+  }
+}
+
 .menu .port {
   display: inline-block;
   margin-bottom: 8px;

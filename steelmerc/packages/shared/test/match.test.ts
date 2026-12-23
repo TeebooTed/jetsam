@@ -3,6 +3,7 @@
 
 import { describe, expect, it } from "vitest";
 import {
+  CORSAIR,
   FFA_DURATION,
   RESPAWN_DELAY,
   TIDE_FLATS,
@@ -34,7 +35,7 @@ describe("kill credit", () => {
   it("shots and missiles carry their owner", () => {
     const p = mech("p", OPEN.x, OPEN.z);
     let w = world([p, mech("d", OPEN.x, OPEN.z - 100, Math.PI, "dummy")]);
-    const pitch = Math.atan2(6.4 - 8.6, 99);
+    const pitch = Math.atan2(CORSAIR.zones.center_torso.center[1] - CORSAIR.eye[1], 99);
     w = run(w, 0.3, (w) => ({ p: input(find(w, "p"), { aimPitch: pitch }) }));
     w = run(w, DT, (w) => ({
       p: input(find(w, "p"), { aimPitch: pitch, fire: [true, false, false] }),
@@ -60,7 +61,7 @@ describe("free-for-all rules", () => {
     // One laser hit to the head finishes b.
     find(w, "b").zones.head.structure = 0.01;
     find(w, "b").zones.head.armor = 0;
-    const pitch = Math.atan2(8.4 - 8.6, 99);
+    const pitch = Math.atan2(CORSAIR.zones.head.center[1] - CORSAIR.eye[1], 99);
     let sawRespawn = 0;
     w = run(w, 0.4, (w) => ({ a: input(find(w, "a"), { aimPitch: pitch }) }));
     w = run(w, DT * 2, (w) => ({

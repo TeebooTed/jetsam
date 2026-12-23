@@ -5,7 +5,11 @@ import { Room, type Client } from "@colyseus/core";
 import {
   NET_TICK_RATE,
   MAPS,
+  PING_INTERVAL,
+  TEAM_SIZE,
   TIDE_FLATS,
+  parsePartyCode,
+  parsePing,
   createSurvivalWorld,
   createBrain,
   createFfaWorld,
@@ -43,6 +47,8 @@ interface Human {
   queue: { seq: number; frame: InputFrame }[];
   last: InputFrame | null;
   ack: number;
+  /** When this player last pinged, ms. */
+  pingAt: number;
 }
 
 /**
@@ -65,20 +71,43 @@ export class MatchRoom extends Room {
   private prevScores = "";
   private duration: number | undefined;
   private seq = 0;
+  /** Friends share a code; "" is public matchmaking. In memory only. */
+  private party = "";
 
-  override onCreate(options: { mode?: string; map?: string; duration?: number }): void {
+  override onCreate(options: {
+    mode?: string;
+    map?: string;
+    party?: string;
+    duration?: number;
+  }): void {
+    this.party = parsePartyCode(options.party);
     this.mode = options.mode === "team" || options.mode === "survival" ? options.mode : "ffa";
     this.mapId = options.map && MAPS[options.map] ? options.map : TIDE_FLATS.id;
     // Dev-only short matches for automated checks.
     if (process.env.NODE_ENV !== "production" && Number.isFinite(options.duration))
       this.duration = Number(options.duration);
-    this.setMetadata({ mode: this.mode, map: this.mapId, phase: this.phase });
+    this.publishPhase();
     this.onMessage("input", (client, packet) => {
       const h = this.humans.get(client.sessionId);
       const u = unpackInput(packet);
       if (!h || !u || u.seq <= (h.queue.at(-1)?.seq ?? h.ack)) return;
       h.queue.push(u);
       if (h.queue.length > MAX_QUEUED_INPUTS) h.queue.shift();
+    });
+    // Pings reach the sender's side only: their team, or their party in free-for-all.
+    this.onMessage("ping", (client, packet) => {
+      const h = this.humans.get(client.sessionId);
+      const me = this.world?.mechs.find((m) => m.id === h?.mechId);
+      const now = Date.now();
+      if (!h || !me || this.phase !== "live" || now - h.pingAt < PING_INTERVAL * 1000) return;
+      const p = parsePing(packet, MAPS[this.mapId]!.size, this.world!.mechs.length);
+      if (!p) return;
+      h.pingAt = now;
+      for (const o of this.humans.values()) {
+        const m = this.world!.mechs.find((x) => x.id === o.mechId);
+        const friend = me.team === null ? o === h || this.party !== "" : m?.team === me.team;
+        if (friend) o.client.send("ping", { ...p, from: me.id });
+      }
     });
     // Anything else a client sends is ignored: clients never report hits or damage.
     this.onMessage("*", () => undefined);
@@ -92,7 +121,7 @@ export class MatchRoom extends Room {
   }
 
   override onJoin(client: Client, _options: unknown, seat: SeatInfo): void {
-    const h: Human = { client, seat, mechId: null, queue: [], last: null, ack: 0 };
+    const h: Human = { client, seat, mechId: null, queue: [], last: null, ack: 0, pingAt: 0 };
     this.humans.set(client.sessionId, h);
     if (this.phase === "live") this.takeOverCpu(h);
     this.sendWelcome(h);
@@ -132,6 +161,7 @@ export class MatchRoom extends Room {
               players,
               duration: this.duration,
               difficulty: "veteran",
+              together: this.party !== "",
             })
           : createFfaWorld({
               mapId: this.mapId,
@@ -144,7 +174,7 @@ export class MatchRoom extends Room {
             });
     [...this.humans.values()].forEach((h, k) => (h.mechId = players[k]!.id));
     this.phase = "live";
-    void this.setMetadata({ mode: this.mode, map: this.mapId, phase: this.phase });
+    this.publishPhase();
     this.rebuildRoster();
     for (const h of this.humans.values()) this.sendWelcome(h);
   }
@@ -176,7 +206,9 @@ export class MatchRoom extends Room {
     const humansPerTeam = [0, 1].map(
       (t) => w.mechs.filter((m) => m.kind === "player" && m.team === t).length,
     );
-    const team = this.mode === "team" ? (humansPerTeam[0]! <= humansPerTeam[1]! ? 0 : 1) : null;
+    const together = this.party !== "" && humansPerTeam[0]! < TEAM_SIZE;
+    const team =
+      this.mode === "team" ? (together || humansPerTeam[0]! <= humansPerTeam[1]! ? 0 : 1) : null;
     const cpus = w.mechs.filter((m) => m.kind === "cpu" && (team === null || m.team === team));
     const seat = cpus.find((m) => !m.destroyed) ?? (this.mode === "ffa" ? cpus[0] : undefined);
     if (!seat) return; // no seat left: spectate
@@ -200,6 +232,16 @@ export class MatchRoom extends Room {
     w.match!.scores[id] = { kills: 0, deaths: 0 };
     h.mechId = id;
     this.rebuildRoster();
+  }
+
+  /** Matchmaking filters read these fields, so every one named in filterBy must stay set. */
+  private publishPhase(): void {
+    void this.setMetadata({
+      mode: this.mode,
+      map: this.mapId,
+      party: this.party,
+      phase: this.phase,
+    });
   }
 
   private rebuildRoster(): void {
@@ -270,7 +312,7 @@ export class MatchRoom extends Room {
     this.broadcastSnapshot();
     if (this.world.match?.ended) {
       this.phase = "ended";
-      void this.setMetadata({ mode: this.mode, map: this.mapId, phase: this.phase });
+      this.publishPhase();
       void this.lock();
       this.sendResults();
     }
@@ -293,7 +335,12 @@ export class MatchRoom extends Room {
         .then((receipt) => h.client.send("result_saved", receipt))
         .catch((e: Error) => {
           console.error("saving a match result failed:", e.message);
-          h.client.send("result_saved", { saved: "failed", commendations: 0, achievements: [] });
+          h.client.send("result_saved", {
+            saved: "failed",
+            commendations: 0,
+            achievements: [],
+            challenges: [],
+          });
         });
     }
   }

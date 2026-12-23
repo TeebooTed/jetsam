@@ -4,6 +4,9 @@
 /** game-design.md › Modes. */
 export const MAX_MECHS = 12;
 export const FFA_DURATION = 10 * 60; // s
+/** Short match: the quick offline free-for-all behind the Play button. */
+export const SHORT_DURATION = 3 * 60; // s
+export const SHORT_CPUS = 5;
 /** Seconds between being destroyed and respawning in free-for-all. */
 export const RESPAWN_DELAY = 5;
 /** Respawns avoid points closer than this to a living mech when they can, m. */

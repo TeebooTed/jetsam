@@ -140,6 +140,7 @@ function discharge(mech: MechState, def: MechDef, w: WeaponState, ctx: FireConte
           point: hit.point,
           damage: wd.damage,
           weapon: w.weapon,
+          by: mech.id,
         });
       }
     } else if (hit) {

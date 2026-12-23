@@ -92,6 +92,8 @@ export function pickCpuChassis(avgTons: number | null, rand: () => number): Mech
 }
 
 export interface TeamSetup {
+  /** Keep every player on one team (a party); CPUs take the other side. */
+  together?: boolean;
   /** CPU skill (default Recruit). */
   difficulty?: CpuDifficulty;
   mapId: string;
@@ -125,9 +127,12 @@ export function createTeamWorld(setup: TeamSetup): WorldState {
     rng = s;
     return v;
   };
-  const teams = balanceTeams(
-    setup.players.map((p) => ({ id: p.id, tons: getMechDef(p.config.chassis).tons })),
-  );
+  const teams: Record<string, 0 | 1> =
+    setup.together && setup.players.length <= TEAM_SIZE
+      ? Object.fromEntries(setup.players.map((p) => [p.id, 0 as const]))
+      : balanceTeams(
+          setup.players.map((p) => ({ id: p.id, tons: getMechDef(p.config.chassis).tons })),
+        );
   const avg = setup.players.length
     ? setup.players.reduce((a, p) => a + getMechDef(p.config.chassis).tons, 0) /
       setup.players.length

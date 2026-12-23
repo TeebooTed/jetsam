@@ -11,6 +11,9 @@ import {
   type MapId,
   type MechId,
 } from "@steelmerc/shared";
+import { audio } from "./audio/audio";
+import { partyPanel } from "./party";
+import { settings, settingsPanel } from "./settings";
 
 export type Mode = "range" | "ffa" | "survival" | "online-ffa" | "online-team" | "online-survival";
 export const MODES: readonly Mode[] = [
@@ -27,6 +30,10 @@ export interface SessionChoice {
   map: MapId;
   /** CPU skill for offline play (online CPUs fill at Veteran). */
   difficulty: CpuDifficulty;
+  /** A three-minute free-for-all against fewer CPUs (offline). */
+  short?: boolean;
+  /** Guided training on the target range. */
+  training?: boolean;
 }
 
 export const MODE_LABEL: Record<Mode, [string, string]> = {
@@ -61,6 +68,8 @@ export function choiceFromUrl(): SessionChoice | null {
     mode: pm,
     suit: ps as MechId,
     map: pmap && (MAP_IDS as readonly string[]).includes(pmap) ? (pmap as MapId) : "tide_flats",
+    training: pm === "range" && params.has("training"),
+    short: pm === "ffa" && params.has("short"),
     difficulty:
       pcpu && (CPU_DIFFICULTIES as readonly string[]).includes(pcpu)
         ? (pcpu as CpuDifficulty)
@@ -93,6 +102,8 @@ export function showMenu(root: HTMLElement, online = true): Promise<SessionChoic
       el.innerHTML = `<div class="card wide">
         ${home}
         <h1>STEELMERC</h1>
+        <button class="play" data-play><b>PLAY</b><span>3-minute match · ${getMechDef(c.suit).name} vs 5 CPUs · ${MAPS[c.map]!.name}</span></button>
+        <button class="train" data-train><b>${settings.trained ? "Training again" : "New here? Start with training"}</b><span>Learn to walk, aim and fire · about 2 minutes</span></button>
         <div class="label">Mode</div>
         <div class="choices three">${modes.map((m) => `<button data-mode="${m}" class="${c.mode === m ? "on" : ""}"><b>${MODE_LABEL[m][0]}</b><span>${MODE_LABEL[m][1]}</span></button>`).join("")}</div>
         <div class="label">Map</div>
@@ -111,10 +122,22 @@ export function showMenu(root: HTMLElement, online = true): Promise<SessionChoic
         <p class="label">${online ? "Guest play: offline, every suit is open; online, guests pilot a Gull. Nothing is saved. Log in with Solid to keep a hangar." : "Offline play: every suit is open and nothing is saved. Run your own port to play online and keep a hangar in your pod."}</p>
         <button class="go">Launch</button>
       </div>`;
+      if (online) el.querySelector(".go")!.before(partyPanel());
+      el.querySelector(".card")!.appendChild(settingsPanel(() => audio.applySettings()));
     };
     el.addEventListener("click", (e) => {
       const b = (e.target as HTMLElement).closest("button");
-      if (!b || b.disabled) return;
+      if (!b || b.disabled || b.dataset.p) return;
+      if ("train" in b.dataset) {
+        el.remove();
+        resolve({ ...c, mode: "range", training: true });
+        return;
+      }
+      if ("play" in b.dataset) {
+        el.remove();
+        resolve({ ...c, mode: "ffa", short: true });
+        return;
+      }
       if (b.dataset.mode) c.mode = b.dataset.mode as Mode;
       if (b.dataset.map) c.map = b.dataset.map as MapId;
       if (b.dataset.cpu) c.difficulty = b.dataset.cpu as CpuDifficulty;

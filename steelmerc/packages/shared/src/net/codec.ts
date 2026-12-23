@@ -235,7 +235,15 @@ export function encodeEvents(
       case "charge":
         return [k, indexOf(e.mechId), e.mount];
       case "hit":
-        return [k, indexOf(e.mechId), z(e.zone), w(e.weapon), q(e.damage, 10), ...v(e.point)];
+        return [
+          k,
+          indexOf(e.mechId),
+          z(e.zone),
+          w(e.weapon),
+          q(e.damage, 10),
+          ...v(e.point),
+          indexOf(e.by),
+        ];
       case "impact":
         return [k, w(e.weapon), ...v(e.point)];
       case "zone_destroyed":
@@ -286,6 +294,7 @@ export function decodeEvents(
           weapon: wid(r[3]!),
           damage: r[4]! / 10,
           point: v(r, 5),
+          by: idOf(r[8] ?? -1),
         });
         break;
       case "impact":

@@ -46,6 +46,7 @@ export function stepProjectiles(
             point: hit.point,
             damage: p.damage,
             weapon: p.weapon,
+            by: p.ownerId,
           });
         }
       } else {

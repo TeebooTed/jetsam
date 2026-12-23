@@ -9,6 +9,10 @@ type V3 = [number, number, number];
 type Side = -1 | 1;
 
 export interface SuitRig {
+  /** Authored models: knee plates that follow half the knee's bend [left, right]. */
+  kneecaps?: [THREE.Object3D, THREE.Object3D];
+  /** Authored models: shoulder plates (children of the arms) that follow part of the arm's pitch. */
+  pauldrons?: [THREE.Object3D, THREE.Object3D];
   hips: [THREE.Group, THREE.Group];
   knees: [THREE.Group, THREE.Group];
   ankles: [THREE.Group, THREE.Group];

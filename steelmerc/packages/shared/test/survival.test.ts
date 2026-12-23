@@ -81,12 +81,22 @@ describe("survival", () => {
 
   it("a solo Kraken pilot against real waves plays through several waves without errors", () => {
     let w = createSurvivalWorld({ mapId: "wreck_yard", seed: 5, players: players(1) });
-    // The player stands still and fires at whatever it faces; CPUs come to it.
+    // The player stands still and fires at the nearest suit; CPUs come to it.
     let t = 0;
     while (!w.match!.ended && t < 600 / DT) {
       const me = w.mechs[0]!;
-      const foe = w.mechs.find((m) => m.team === 1 && !m.destroyed);
+      const dist = (m: (typeof w.mechs)[0]) => Math.hypot(m.pos.x - me.pos.x, m.pos.z - me.pos.z);
+      const foe = w.mechs
+        .filter((m) => m.team === 1 && !m.destroyed)
+        .sort((a, b) => dist(a) - dist(b))[0];
       const yaw = foe ? Math.atan2(-(foe.pos.x - me.pos.x), -(foe.pos.z - me.pos.z)) : me.legYaw;
+      // Aim at the target's chest from the cockpit, whatever suits both are in.
+      const drop = foe
+        ? foe.pos.y +
+          getMechDef(foe.defId).zones.center_torso.center[1] -
+          (me.pos.y + getMechDef(me.defId).eye[1])
+        : 0;
+      const range = foe ? Math.hypot(foe.pos.x - me.pos.x, foe.pos.z - me.pos.z) : 1;
       w = step(
         w,
         {
@@ -95,7 +105,7 @@ describe("survival", () => {
             zeroThrottle: false,
             legTurn: 0,
             aimYaw: yaw,
-            aimPitch: -0.02,
+            aimPitch: Math.atan2(drop, range),
             fire: [true, true, true],
             toggleChain: [false, false, false],
             jump: false,

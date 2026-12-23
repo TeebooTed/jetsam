@@ -126,30 +126,35 @@ describe("damage rules", () => {
   });
 });
 
+// Aim points come from the suit itself, so the tests hold when a model is re-measured.
+const EYE_Y = CORSAIR.eye[1];
+const CT_Y = CORSAIR.zones.center_torso.center[1];
+const ARM = CORSAIR.zones.left_arm.center;
+
 describe("hit location", () => {
   it("a shot at the arm damages the arm; at the center hits the center torso", () => {
     // Target 100 m ahead (−z), facing the shooter.
     const shooter = mech("p", OPEN.x, OPEN.z);
     const dummy = mech("d", OPEN.x, OPEN.z - 100, Math.PI, "dummy");
     let w = world([shooter, dummy]);
-    // Aim straight: eye at y 8.6, center torso at y 6.4 → pitch down slightly.
-    const pitchTo = (y: number) => Math.atan2(y - 8.6, 100 - 1);
-    w = run(w, 0.5, (w) => ({ p: input(find(w, "p"), { aimPitch: pitchTo(6.4) }) }));
+    // Aim straight: from the eye down to the center torso.
+    const pitchTo = (y: number) => Math.atan2(y - EYE_Y, 100 - 1);
+    w = run(w, 0.5, (w) => ({ p: input(find(w, "p"), { aimPitch: pitchTo(CT_Y) }) }));
     w = run(w, DT, (w) => ({
-      p: input(find(w, "p"), { aimPitch: pitchTo(6.4), fire: [true, false, false] }),
+      p: input(find(w, "p"), { aimPitch: pitchTo(CT_Y), fire: [true, false, false] }),
     }));
     const hits = w.events.filter((e) => e.type === "hit");
     expect(hits.length).toBe(2);
     expect(hits.every((h) => h.type === "hit" && h.zone === "center_torso")).toBe(true);
 
     // Dummy faces +z, so its left arm (local −x) is at world +x.
-    const yawToArm = -Math.atan2(3.35, 99);
+    const yawToArm = -Math.atan2(-ARM[0], 99);
     w = run(w, 1.2, (w) => ({
-      p: input(find(w, "p"), { aimPitch: pitchTo(5.6), aimYaw: yawToArm }),
+      p: input(find(w, "p"), { aimPitch: pitchTo(ARM[1]), aimYaw: yawToArm }),
     }));
     w = run(w, DT, (w) => ({
       p: input(find(w, "p"), {
-        aimPitch: pitchTo(5.6),
+        aimPitch: pitchTo(ARM[1]),
         aimYaw: yawToArm,
         fire: [true, false, false],
       }),
@@ -163,9 +168,9 @@ describe("hit location", () => {
     const shooter = mech("p", OPEN.x, OPEN.z);
     const dummy = mech("d", OPEN.x, OPEN.z - 100, Math.PI, "dummy");
     let w = world([shooter, dummy]);
-    const pitchTo = (y: number) => Math.atan2(y - 8.6, 99);
-    const yawToArm = -Math.atan2(3.35, 99);
-    const aimArm = { aimPitch: pitchTo(5.6), aimYaw: yawToArm };
+    const pitchTo = (y: number) => Math.atan2(y - EYE_Y, 99);
+    const yawToArm = -Math.atan2(-ARM[0], 99);
+    const aimArm = { aimPitch: pitchTo(ARM[1]), aimYaw: yawToArm };
     w = run(w, 1.5, (w) => ({ p: input(find(w, "p"), { ...aimArm }) }));
     w = run(w, 10, (w) => ({
       p: input(find(w, "p"), { ...aimArm, fire: [true, false, false], override: true }),
@@ -180,7 +185,7 @@ describe("hit location", () => {
     ).toBe(false);
     expect(d.destroyed).toBe(false);
 
-    const aimCT = { aimPitch: pitchTo(6.4), aimYaw: 0 };
+    const aimCT = { aimPitch: pitchTo(CT_Y), aimYaw: 0 };
     w = run(w, 1.5, (w) => ({ p: input(find(w, "p"), { ...aimCT, override: true }) }));
     find(w, "p").heat = 0; // let the shooter cool off between phases
     w = run(w, 6, (w) => ({

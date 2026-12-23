@@ -22,6 +22,8 @@ export interface ResultReceipt {
   saved: "saved" | "pending" | "failed";
   commendations: number;
   achievements: { code: string; name: string }[];
+  /** Daily challenges this match finished. */
+  challenges: { text: string; reward: number }[];
 }
 
 const TICKET_TTL_MS = 60_000;

@@ -125,6 +125,7 @@ function debriefHtml(d: Debrief): string {
     .join("");
   return `<div class="label">Commendations</div>
     <table class="rewards"><tbody>${rows}<tr class="total"><td>Total</td><td class="num">+${r.commendations}</td></tr></tbody></table>
+    ${d.challenges.map((c) => `<div class="ach">✓ ${c.text} +${c.reward}</div>`).join("")}
     ${ach ? `<div class="label">New achievement${d.achievements.length > 1 ? "s" : ""}</div>${ach}` : ""}
     <div class="saved ${d.saved}">${SAVE_TEXT[d.saved]}</div>`;
 }
@@ -308,7 +309,7 @@ export class Hud {
           : mode === "team"
             ? "Destroy the other team, or hold more of the three capture points when the 12-minute clock runs out. Blue chevrons are your team."
             : mode === "ffa"
-              ? "Most kills when the 10-minute clock runs out wins."
+              ? "Most kills when the clock runs out wins."
               : "Five target mechs stand to the north."
       }</p>
       <table>
@@ -321,6 +322,7 @@ export class Hud {
         <tr><td>O (hold)</td><td>Heat override</td></tr>
         <tr><td>X</td><td>Zero throttle</td></tr>
         <tr><td>Tab</td><td>Scoreboard</td></tr>
+        <tr><td>F</td><td>Ping what you're aiming at</td></tr>
         <tr><td>V</td><td>First / third person</td></tr>
         <tr><td>Esc</td><td>Release the mouse</td></tr>
       </table></div>`;

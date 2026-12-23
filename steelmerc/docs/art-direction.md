@@ -67,13 +67,19 @@ boxes, eye and muzzles in `shared/src/constants/mechs.ts` were re-measured on th
 Gull remains as a fallback but no longer matches those boxes exactly. A new part-split model for
 another suit can go through the same converter with its own config.
 
-Also received 2026-11-20 and not used yet: `SteelMerc-Corsair.glb`, `SteelMerc-Breakwater.glb`,
-`SteelMerc-Kraken.glb` (AI-generated, ~30,000 triangles each, untextured). Unlike the Gull they are
-one fused surface with no parts. The converter can cut a fused model into parts by height and width
-(`cut` in `scripts/suit-models/{corsair,breakwater,kraken}.json`), but the result isn't good enough:
-color edges follow the cut lines instead of panels, slivers break off where an arm touched a leg,
-and the shoulders open gaps when the arms move. The coded suits stay until these come as
-part-split exports like the Gull (then the same configs, minus `cut`, map the parts).
+**In use: the Corsair, Breakwater and Kraken models** (2026-12-23), split from the owner's
+`SteelMerc-{Corsair,Breakwater,Kraken}.glb` (AI-generated, ~30,000 triangles each, untextured, one
+fused surface) by `scripts/suit-split/split.py`; the sources aren't in this repository (put them in `scripts/suit-split/source/`
+as `corsair.glb` and so on), and where each part, joint, tone and marker is in `scripts/suit-split/suits.py`. The splitter labels
+every triangle with a part using a minimum cut that prefers the creases between armor plates (the
+old height-and-width `cut` in `scripts/suit-models/*.json` left slivers and gaps and is no longer
+used for these three). It then closes the cuts, puts dark joint pieces inside, turns the mid-stride
+legs into matching stances, points the gun arm forward, colors parts by paint tone with dark
+recesses and baked crease shading, adds a visor strip, and writes a far version (`_lod1`).
+Rebuild with `python3 scripts/suit-split/split.py corsair` (needs `pip install numpy scipy trimesh
+fast_simplification rtree`); it prints the eye, muzzles and boxes for `shared/src/constants/mechs.ts`.
+Two extra moving nodes are optional: `kneecap_L/R` (children of the hips, follow half the knee) and
+`pauldron_L/R` (children of the arms, follow part of the aim). The coded suits remain as fallbacks.
 
 What a model needs so it can replace a coded suit:
 

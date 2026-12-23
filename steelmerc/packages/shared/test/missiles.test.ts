@@ -2,11 +2,12 @@
 // SPDX-License-Identifier: Apache-2.0
 
 import { describe, expect, it } from "vitest";
-import { WEAPONS, angleBetween, type WorldState } from "../src";
+import { CORSAIR, WEAPONS, angleBetween, type WorldState } from "../src";
 import { DT, OPEN, find, input, mech, run, world } from "./helpers";
 
 const fire3 = [false, false, true] as [boolean, boolean, boolean];
-const pitchTo = (dz: number) => Math.atan2(6 - 8.6, dz);
+const pitchTo = (dz: number) =>
+  Math.atan2(CORSAIR.zones.center_torso.center[1] - CORSAIR.eye[1], dz);
 
 function setup(targetDz = 300, targetDx = 0): WorldState {
   const p = mech("p", OPEN.x, OPEN.z);

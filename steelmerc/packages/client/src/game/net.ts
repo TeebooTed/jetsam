@@ -19,12 +19,15 @@ import {
   type MechRow,
   type MechState,
   type OwnState,
+  type PingMessage,
   type Projectile,
   type RosterEntry,
   type SimEvent,
   type Snapshot,
   type WorldState,
 } from "@steelmerc/shared";
+import type { Ping } from "../hud/pings";
+import { partyCode } from "../party";
 import type { Input } from "../input/input";
 import type { Debrief, GameFrame, GameSource } from "./source";
 
@@ -97,6 +100,8 @@ export class NetSource implements GameSource {
     const duration = import.meta.env.DEV ? Number(params.get("duration")) || undefined : undefined;
     src.room = await new Client(new URL(t.matchUrl, location.href).href).joinOrCreate("match", {
       mode,
+      map: mapId,
+      party: partyCode(),
       ticket: t.ticket,
       duration,
     });
@@ -120,6 +125,15 @@ export class NetSource implements GameSource {
     };
   }
 
+  private pings: Ping[] = [];
+  sendPing(p: Ping): void {
+    const i = this.roster.findIndex((e) => e.id === p.targetId);
+    this.room.send("ping", { ...p.pos, target: i < 0 ? null : i });
+  }
+  takePings(): Ping[] {
+    return this.pings.splice(0);
+  }
+
   private delayed(fn: () => void): void {
     if (LAG_MS > 0) setTimeout(fn, LAG_MS / 2);
     else fn();
@@ -130,7 +144,7 @@ export class NetSource implements GameSource {
     this.room.onMessage("lobby", (l: { left: number; players: string[] }) =>
       this.delayed(
         () =>
-          (this.lobbyText = `Waiting for players… ${l.left} s<br><span class="label">${l.players.join(" · ")} · CPUs fill the empty seats</span>`),
+          (this.lobbyText = `Waiting for players… ${l.left} s<br><span class="label">${partyCode() ? `Party ${partyCode()} · ` : ""}${l.players.join(" · ")} · CPUs fill the empty seats</span>`),
       ),
     );
     this.room.onMessage("roster", (r: RosterEntry[]) => this.delayed(() => this.applyRoster(r)));
@@ -142,14 +156,21 @@ export class NetSource implements GameSource {
         guest: r.guest,
         saved: r.guest ? "guest" : "saving",
         achievements: [],
+        challenges: [],
       };
     });
     this.room.onMessage(
       "result_saved",
-      (r: { saved: Debrief["saved"]; achievements: Debrief["achievements"] }) => {
-        if (this.result)
-          this.result = { ...this.result, saved: r.saved, achievements: r.achievements };
+      (r: Pick<Debrief, "saved" | "achievements" | "challenges">) => {
+        if (this.result) this.result = { ...this.result, ...r };
       },
+    );
+    this.room.onMessage("ping", (p: PingMessage & { from: string }) =>
+      this.pings.push({
+        from: p.from,
+        pos: { x: p.x, y: p.y, z: p.z },
+        targetId: p.target === null ? null : this.idOf(p.target),
+      }),
     );
     this.room.onLeave(() => {
       if (this.phase !== "ended") this.error = "Disconnected from the match server.";

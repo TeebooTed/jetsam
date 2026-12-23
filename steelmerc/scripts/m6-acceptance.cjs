@@ -67,6 +67,7 @@ function env() {
     }
   }
   await p.waitForURL(back, { timeout: 30000 });
+  await p.waitForSelector('button[data-b="18+"], .hangar-panel');
   if (await p.locator('button[data-b="18+"]').count()) await p.click('button[data-b="18+"]');
   await p.waitForSelector(".hangar-panel");
   const before = await me();

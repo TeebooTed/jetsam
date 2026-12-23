@@ -1,7 +1,13 @@
 // Copyright 2026 nDessk
 // SPDX-License-Identifier: Apache-2.0
 
-import { clamp, getMechDef, type InputFrame, type MechState } from "@steelmerc/shared";
+import {
+  THROTTLE_MIN,
+  clamp,
+  getMechDef,
+  type InputFrame,
+  type MechState,
+} from "@steelmerc/shared";
 
 /** Mouse sensitivity, rad per pixel. Client setting, not a balance number. */
 const MOUSE_SENSITIVITY = 0.0022;
@@ -23,12 +29,16 @@ export class Input {
   cameraToggled = false;
   locked = false;
   scoreboard = false;
+  pingQueued = false;
+  /** Touch stick: y sets the throttle it asks for, x steers. Null without touch controls. */
+  stick: { x: number; y: number } | null = null;
 
   constructor(private canvas: HTMLCanvasElement) {
     document.addEventListener("keydown", (e) => this.onKey(e, true));
     document.addEventListener("keyup", (e) => this.onKey(e, false));
     canvas.addEventListener("mousedown", (e) => {
       if (!this.locked) {
+        if (this.stick) return;
         void canvas.requestPointerLock();
         return;
       }
@@ -41,6 +51,7 @@ export class Input {
     canvas.addEventListener("contextmenu", (e) => e.preventDefault());
     canvas.addEventListener("auxclick", (e) => e.preventDefault());
     document.addEventListener("pointerlockchange", () => {
+      if (this.stick) return; // touch never locks the pointer
       this.locked = document.pointerLockElement === canvas;
       if (!this.locked) this.releaseAll();
     });
@@ -53,6 +64,20 @@ export class Input {
       this.aimPitch -= e.movementY * MOUSE_SENSITIVITY;
     });
     window.addEventListener("blur", () => this.releaseAll());
+  }
+
+  /** Touch buttons. */
+  setFire(group: number, on: boolean): void {
+    this.mouse[[0, 2, 1][group]!] = on;
+  }
+  setKey(code: string, on: boolean): void {
+    if (code === "Tab") this.scoreboard = on;
+    else if (on) this.keys.add(code);
+    else this.keys.delete(code);
+  }
+  useTouch(): void {
+    this.stick = { x: 0, y: 0 };
+    this.locked = true;
   }
 
   private releaseAll(): void {
@@ -72,6 +97,7 @@ export class Input {
       "KeyX",
       "Tab",
       "KeyV",
+      "KeyF",
       "Digit1",
       "Digit2",
       "Digit3",
@@ -83,6 +109,7 @@ export class Input {
       if (e.code === "Digit2") this.chainQueue[1] = true;
       if (e.code === "Digit3") this.chainQueue[2] = true;
       if (e.code === "KeyV") this.cameraToggled = true;
+      if (e.code === "KeyF") this.pingQueued = true;
       if (e.code === "KeyX") this.zeroQueued = true;
     }
     if (e.code === "Tab") this.scoreboard = down;
@@ -104,10 +131,19 @@ export class Input {
   frame(mech: MechState): InputFrame {
     this.clampAim(mech);
     const k = (c: string) => this.keys.has(c);
+    let throttleAxis = (k("KeyW") ? 1 : 0) - (k("KeyS") ? 1 : 0);
+    let legTurn = (k("KeyD") ? 1 : 0) - (k("KeyA") ? 1 : 0);
+    if (this.stick && !throttleAxis && !legTurn) {
+      const want = this.stick.y < 0 ? this.stick.y * -THROTTLE_MIN : this.stick.y;
+      const gap = want - mech.throttle;
+      throttleAxis = Math.abs(gap) > 0.05 ? Math.sign(gap) : 0;
+      legTurn = this.stick.x;
+    }
+    const letGo = !!this.stick && this.stick.y === 0 && !k("KeyW") && !k("KeyS");
     const frame: InputFrame = {
-      throttleAxis: (k("KeyW") ? 1 : 0) - (k("KeyS") ? 1 : 0),
-      zeroThrottle: k("KeyX") || this.zeroQueued,
-      legTurn: (k("KeyD") ? 1 : 0) - (k("KeyA") ? 1 : 0),
+      throttleAxis: letGo ? 0 : throttleAxis,
+      zeroThrottle: k("KeyX") || this.zeroQueued || letGo,
+      legTurn,
       aimYaw: this.aimYaw,
       aimPitch: this.aimPitch,
       // Left → group 1, right → group 2, middle → group 3.
@@ -119,6 +155,12 @@ export class Input {
     this.chainQueue = [false, false, false];
     this.zeroQueued = false;
     return frame;
+  }
+
+  takePing(): boolean {
+    const t = this.pingQueued;
+    this.pingQueued = false;
+    return t;
   }
 
   takeCameraToggle(): boolean {

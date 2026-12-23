@@ -234,7 +234,7 @@ setInterval(() => {
 
 // Match server (Colyseus) on its own port; clients join with a ticket from /api/match/ticket.
 const matchServer = new MatchServer({ transport: new WebSocketTransport(), greet: false });
-matchServer.define("match", MatchRoom).filterBy(["mode", "map"]);
+matchServer.define("match", MatchRoom).filterBy(["mode", "map", "party"]);
 void matchServer
   .listen(cfg.matchPort, cfg.host)
   .then(() => console.log(`Match server on :${cfg.matchPort}`));

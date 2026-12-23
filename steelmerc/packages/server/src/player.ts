@@ -31,7 +31,9 @@ import {
 import {
   ACHIEVEMENTS,
   applyHangarAction,
+  applyDaily,
   applyMatchResult,
+  dayKey,
   earnedAchievements,
   newSavePayload,
   type HangarAction,
@@ -194,7 +196,8 @@ export class PlayerSession {
    * in the same checkpoint. Achievements already held (verified) aren't issued again.
    */
   async recordMatch(r: MatchResult): Promise<ResultReceipt> {
-    if (!this.save || !this.loc) return { saved: "failed", commendations: 0, achievements: [] };
+    if (!this.save || !this.loc)
+      return { saved: "failed", commendations: 0, achievements: [], challenges: [] };
     const f = this.session.fetch;
     const file = achievementsFile(this.loc);
     const keys = trustedKeys(this.cfg.signingKey);
@@ -207,7 +210,9 @@ export class PlayerSession {
       // Unreadable achievements: issue from the save record's view only (none are lost; codes dedupe on write).
     }
     const codes = earnedAchievements(r, held);
-    this.save = applyMatchResult(this.save, r);
+    const daily = applyDaily(applyMatchResult(this.save, r), r, dayKey(new Date()));
+    this.save = daily.save;
+    const challenges = daily.completed.map((c) => ({ text: c.text, reward: c.reward }));
     await this.persist();
     const saved = this.status.kind === "loaded" ? "saved" : "pending";
     const achievements = codes.map((code) => ({ code, name: ACHIEVEMENTS[code] }));
@@ -225,10 +230,10 @@ export class PlayerSession {
         await appendAchievements(file, docs, f);
       } catch (e) {
         console.error("writing achievements failed:", (e as Error).message);
-        return { saved, commendations: r.commendations, achievements: [] };
+        return { saved, commendations: r.commendations, achievements: [], challenges };
       }
     }
-    return { saved, commendations: r.commendations, achievements };
+    return { saved, commendations: r.commendations, achievements, challenges };
   }
 
   /**

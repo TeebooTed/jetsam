@@ -24,8 +24,15 @@ import {
   type PaintScheme,
   type SuitConfig,
   type WeaponId,
+  dailyChallenges,
+  dailyProgress,
+  dayKey,
+  pilotLevel,
 } from "@steelmerc/shared";
 import { api, type PlayerView } from "../api";
+import { audio } from "../audio/audio";
+import { partyPanel } from "../party";
+import { settingsPanel } from "../settings";
 import { DIFFICULTY_LABEL, MODES, MODE_LABEL, type Mode } from "../menu";
 import { CPU_DIFFICULTIES, MAPS, MAP_IDS, type CpuDifficulty, type MapId } from "@steelmerc/shared";
 import { emblemDataUrl } from "../render/suits/markings";
@@ -34,6 +41,9 @@ import { paintFromScheme, type HangarPreview } from "../render/preview";
 export type LaunchMode = Mode;
 export interface LaunchChoice {
   mode: LaunchMode;
+  /** Three-minute offline match (the Play button). */
+  short: boolean;
+  training: boolean;
   map: MapId;
   difficulty: CpuDifficulty;
   mech: MechId;
@@ -90,7 +100,19 @@ export function showHangar(
     /** Service record and friends (jetsam-platform.md › Friends: import only after approval). */
     function pilotTab(): string {
       const r = save().record;
-      const stats = `<div class="label">Service record</div>
+      const lv = pilotLevel(r);
+      const day = dayKey(new Date());
+      const progress = dailyProgress(save(), day);
+      const daily = dailyChallenges(day)
+        .map(
+          (c, i) =>
+            `<div class="row"><div><b>${progress[i]! >= c.goal ? "✓ " : ""}${c.text}</b><span>${progress[i]} / ${c.goal} · ${c.reward} commendations</span></div></div>`,
+        )
+        .join("");
+      const stats = `<div class="label">Level ${lv.level} · ${lv.rank} · ${lv.into} / ${lv.need} to the next</div>
+        <div class="level-bar"><i style="width:${(lv.into / lv.need) * 100}%"></i></div>
+        <div class="label">Today's challenges (online matches; new ones at midnight UTC)</div>${daily}
+        <div class="label">Service record</div>
         <div class="row"><div><b>${r.matches}</b><span>matches</span></div><div><b>${r.wins}</b><span>wins</span></div><div><b>${r.kills}</b><span>kills</span></div><div><b>${r.deaths}</b><span>deaths</span></div></div>`;
       const f = view.friends;
       const friends =
@@ -288,9 +310,15 @@ export function showHangar(
               : ""
           }
           <div class="launch">
+            <button data-act="train">Training</button>
+            <button data-act="play">Quick 3-minute match</button>
             <button data-act="launch" class="primary">Launch in ${getMechDef(active()).name}</button>
           </div>
         </div>`;
+      if (mode.startsWith("online"))
+        el.querySelector("[data-act=launch]")!.parentElement!.before(partyPanel());
+      if (tab === "pilot")
+        el.querySelector(".body")!.appendChild(settingsPanel(() => audio.applySettings()));
       preview.show(
         active(),
         paintFromScheme(active(), tab === "paint" && draft ? draft : activeScheme()),
@@ -323,7 +351,7 @@ export function showHangar(
       switch (b.dataset.act) {
         case "logout":
           await api.logout();
-          location.href = "/";
+          location.href = import.meta.env.BASE_URL;
           return;
         case "friends-approve":
           await setFriends(true);
@@ -384,11 +412,15 @@ export function showHangar(
             render();
           }
           return;
+        case "train":
+        case "play":
         case "launch": {
           el.remove();
           clearTimeout(retryTimer);
           resolve({
-            mode,
+            mode: b.dataset.act === "play" ? "ffa" : b.dataset.act === "train" ? "range" : mode,
+            training: b.dataset.act === "train",
+            short: b.dataset.act === "play",
             map: mapId,
             difficulty,
             mech: id,

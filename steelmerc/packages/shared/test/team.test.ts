@@ -3,6 +3,7 @@
 
 import { describe, expect, it } from "vitest";
 import {
+  CORSAIR,
   CAPTURE_TIME,
   TEAM_DURATION,
   TIDE_FLATS,
@@ -69,7 +70,7 @@ describe("team setup", () => {
 
 describe("no friendly fire", () => {
   it("shots hit a teammate's armor but deal no damage; an enemy takes damage", () => {
-    const pitch = Math.atan2(6.4 - 8.6, 99);
+    const pitch = Math.atan2(CORSAIR.zones.center_torso.center[1] - CORSAIR.eye[1], 99);
     for (const [team, hurt] of [
       [0, false],
       [1, true],
@@ -87,7 +88,7 @@ describe("no friendly fire", () => {
   });
 
   it("missiles don't lock onto teammates", () => {
-    const pitch = Math.atan2(6 - 8.6, 299);
+    const pitch = Math.atan2(CORSAIR.zones.center_torso.center[1] - CORSAIR.eye[1], 299);
     let w = createWorld({
       mapId: "tide_flats",
       seed: 1,
@@ -156,7 +157,7 @@ describe("team battle end", () => {
       mechs: [a, b],
       match: createMatchState("team", ["a", "b"], TEAM_DURATION, 3),
     });
-    const pitch = Math.atan2(8.4 - 8.6, 99);
+    const pitch = Math.atan2(CORSAIR.zones.head.center[1] - CORSAIR.eye[1], 99);
     w = run(w, 0.3, (w) => ({ a: input(find(w, "a"), { aimPitch: pitch }) }));
     w = run(w, DT * 2, (w) => ({
       a: input(find(w, "a"), { aimPitch: pitch, fire: [true, false, false] }),

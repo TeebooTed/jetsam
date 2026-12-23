@@ -34,5 +34,7 @@ export interface SavePayload {
   };
   armory: Partial<Record<WeaponId, number>>;
   record: { matches: number; wins: number; kills: number; deaths: number };
+  /** Progress on one UTC day's challenges (absent before the first counted match). */
+  daily?: { day: string; progress: number[] };
   unlocks: { patterns: Pattern[]; emblems: Emblem[] };
 }

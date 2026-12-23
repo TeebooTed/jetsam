@@ -6,3 +6,4 @@ docs
 CLAUDE.md
 .server-data
 packages/client/public/suits/*.glb
+scripts/suit-split/source
