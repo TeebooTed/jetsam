@@ -1,6 +1,6 @@
 # Before a public release
 
-- **Installers.** The README links to the latest release, and there isn't one yet. Push a tag such as `launcher-v0.1.2` and GitHub builds and tests the installers and puts them in a draft release. Publishing the draft makes the link work.
+- **Installers.** The README links to the latest release. To make one, raise `version` in `launcher/package.json`, then on GitHub open Actions, choose Launcher and press **Run workflow**. It builds and tests the installers and puts them in a draft release. Publishing the draft makes the link work.
 - **Signing.** Windows and Mac warn about the installers until they're signed. See [`launcher/README.md`](../launcher/README.md).
 - **Domain.** `jetsam.world` isn't registered. It's in the shared data vocabulary, so pick it for good before players have saves.
 - **Terms and contact pages** are empty.
