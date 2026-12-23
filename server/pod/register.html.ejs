@@ -1,0 +1,86 @@
+<%# The pod server's sign-up page, replaced by compose.yaml. The original makes only an account and
+    leaves people to find "Create pod" and "Continue authentication" on the next page. This one
+    asks for the pod's name too, makes both, and goes straight on.
+    Changed from Community Solid Server 7.3.1, templates/identity/password/register.html.ejs,
+    (c) Inrupt Inc. and imec, MIT license. -%>
+<h1>Make your pod</h1>
+<form method="post" id="mainForm">
+  <p class="error" id="error"></p>
+
+  <fieldset>
+    <p>Your pod is where your saves live. It stays on this server.</p>
+    <ol>
+      <li>
+        <label for="name">Pod name:</label>
+        <input id="name" type="text" name="name" autocomplete="username" autocapitalize="off" spellcheck="false" required autofocus>
+      </li>
+      <li>
+        <label for="email">Email:</label>
+        <input id="email" type="email" name="email" autocomplete="email" required>
+      </li>
+      <li>
+        <label for="password">Password:</label>
+        <input id="password" type="password" name="password" autocomplete="new-password" required>
+      </li>
+      <li>
+        <label for="confirmPassword">Confirm password:</label>
+        <input id="confirmPassword" type="password" name="confirmPassword" autocomplete="new-password" required>
+      </li>
+    </ol>
+    <p>The email is only your login name here. Nothing is sent to it.</p>
+  </fieldset>
+
+  <p class="actions">
+    <button type="submit" name="submit" disabled>Make my pod</button>
+    <button type="button" id="login-link">Back</button>
+  </p>
+</form>
+
+<script>
+  // What has already worked, so trying again after a mistake (a name that's taken) carries on from there.
+  let account = false;
+  let oidcLocation;
+  let loginMade = false;
+
+  (async() => {
+    let controls = await fetchControls('<%= idpIndex %>');
+    setRedirectClick('login-link', controls.html.password.login);
+
+    async function ok(res) {
+      const json = await res.json();
+      if (res.status >= 400) {
+        throw new Error(json.message?.includes('There already is a resource') ?
+          'That pod name is taken. Choose another.' :
+          json.message);
+      }
+      return json;
+    }
+
+    addPostListener(async() => {
+      validatePasswordConfirmation('password');
+      const form = new FormData(document.getElementById('mainForm'));
+
+      if (!account) {
+        // The location is only there when an app sent the person here to log in.
+        oidcLocation = (await ok(await fetch(controls.account.create, { method: 'POST' }))).location;
+        account = true;
+        controls = await fetchControls('<%= idpIndex %>');
+      }
+      if (!loginMade) {
+        await ok(await postJson(controls.password.create, { email: form.get('email'), password: form.get('password') }));
+        loginMade = true;
+        for (const id of [ 'email', 'password', 'confirmPassword' ]) {
+          document.getElementById(id).disabled = true;
+        }
+        if (oidcLocation) {
+          await fetch(oidcLocation);
+        }
+      }
+      controls = await fetchControls('<%= idpIndex %>');
+      await ok(await postJson(controls.account.pod, { name: form.get('name'), settings: { linkStorage: true } }));
+
+      // Back to the app that asked, or to the account page if none did.
+      location.href = oidcLocation ? (await fetchJson(controls.oidc.prompt)).location : controls.html.account.account;
+    });
+  })();
+</script>

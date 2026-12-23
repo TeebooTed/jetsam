@@ -1,0 +1,20 @@
+{
+  "name": "@popblock/client",
+  "private": true,
+  "license": "Apache-2.0",
+  "author": "nDessk",
+  "version": "0.1.0",
+  "type": "module",
+  "scripts": {
+    "dev": "vite --port 5180 --host",
+    "build": "tsc -p tsconfig.json && vite build",
+    "test": "echo \"client: no unit tests yet\""
+  },
+  "dependencies": {
+    "@popblock/shared": "workspace:*",
+    "pixi.js": "^8.23.0"
+  },
+  "devDependencies": {
+    "vite": "^5.4.11"
+  }
+}

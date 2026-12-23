@@ -1,0 +1,18 @@
+/* Copyright 2026 nDessk
+   SPDX-License-Identifier: Apache-2.0 */
+
+/* The hub page around a running game. */
+body.stage{display:grid;grid-template-rows:auto 1fr;height:100vh;height:100dvh;overflow:hidden}
+body.stage::before{display:none}
+.stage iframe{width:100%;height:100%;border:0;display:block;background:var(--void)}
+.bar{display:flex;align-items:center;gap:18px;padding:0 20px;height:56px;border-bottom:1px solid var(--line);background:#070B16}
+.bar a{color:var(--muted);text-decoration:none;font:500 13px/1 var(--mono)}
+.bar a:hover,.bar button:hover{color:var(--text)}
+.bar h1{font-size:19px;text-transform:uppercase;color:var(--key);margin-right:auto}
+.bar button{background:none;border:0;color:var(--muted);font:500 13px/1 var(--mono);padding:12px 0;cursor:pointer}
+.save{display:inline-flex;align-items:center;gap:8px}
+.save i{width:10px;height:11px;flex:none;background:var(--muted);clip-path:polygon(50% 0,100% 25%,100% 75%,50% 100%,0 75%,0 25%)}
+.save[data-state=synced] i{background:var(--cyan)}
+.save[data-state=syncing] i{background:var(--amber)}
+.save[data-state=offline] i,.save[data-state=unsaved] i{background:var(--red)}
+@media (max-width:640px){.bar{gap:12px;padding:0 14px;height:50px}.bar h1{font-size:16px}.save span{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}}

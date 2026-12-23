@@ -1,0 +1,109 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Developers — Jetsam</title>
+<meta name="theme-color" content="#05070D">
+<meta name="description" content="Make a game that any Jetsam port can add from its GitHub link.">
+<meta name="author" content="nDessk">
+<meta name="robots" content="index,follow">
+<link rel="canonical" href="https://jetsam.world/developers/">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Jetsam">
+<meta property="og:title" content="Developers — Jetsam">
+<meta property="og:description" content="Make a game that any Jetsam port can add from its GitHub link.">
+<meta property="og:url" content="https://jetsam.world/developers/">
+<meta property="og:image" content="https://jetsam.world/og.png">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" href="/assets/jetsam-mark.svg" type="image/svg+xml">
+<link rel="icon" href="/favicon-32.png" type="image/png" sizes="32x32">
+<link rel="apple-touch-icon" href="/apple-touch-icon.png">
+<link rel="stylesheet" href="/css/styles.css">
+<link rel="stylesheet" href="/css/games.css">
+<link rel="stylesheet" href="/css/hub.css">
+</head>
+<body class="sub">
+<a class="skip" href="#main">Skip to content</a>
+<header class="nav">
+  <div class="wrap nav__in">
+    <a class="nav__brand" href="/" aria-label="Jetsam home">
+      <img src="/assets/jetsam-mark.svg" alt="" width="30" height="30">
+      <img src="/assets/jetsam-wordmark.svg" alt="Jetsam" width="112" height="28" class="nav__wm">
+    </a>
+    <nav aria-label="Primary">
+      <ul class="nav__links">
+        <li><a href="/#games">Games</a></li>
+        <li><a href="/dock/">Add games</a></li>
+        <li><a href="/#soon">Coming soon</a></li>
+        <li><a href="/#pod">Your pod</a></li>
+        <li><a href="/open-source/">Open source</a></li>
+      </ul>
+    </nav>
+    <a class="btn btn--ghost btn--sm" href="/pod/">Connect pod</a>
+  </div>
+</header>
+<main id="main">
+<section class="pod page">
+    <div class="wrap">
+      <header class="sec-head">
+        <p class="eyebrow eyebrow--plain">Build</p>
+        <h2>Developers</h2>
+        <p class="sec-head__sub">Make a game that any Jetsam port can add from its GitHub link.</p>
+      </header>
+      <div class="prose"><p>A Jetsam-compatible game is a public GitHub repository with a <code>jetsam.json</code> file and web files that are ready to play. A port's owner pastes the link, sees what the game is, and adds it.</p>
+<h3>1. Describe it</h3>
+<p>Put <code>jetsam.json</code> at the top of the repository:</p>
+<pre>{
+  "jetsam": 1,
+  "id": "tide-pool",
+  "name": "Tide Pool",
+  "version": "1.0.0",
+  "summary": "Match shells before the tide comes in.",
+  "entry": "index.html",
+  "art": "art.svg",
+  "color": "#8BFF9A",
+  "save": {
+    "merge": "best",
+    "stats": [{ "key": "best", "label": "Best score" }]
+  }
+}</pre>
+<h3>2. Save progress</h3>
+<p>The hub keeps the save and copies it to the player's pod. Your game hands over plain JSON, up to 256 KB:</p>
+<pre>import { connect } from "/sdk/jetsam.js";
+
+const jetsam = await connect();
+let progress = jetsam.save ?? { best: 0 };
+
+jetsam.store({ best: Math.max(progress.best, score) });
+jetsam.onSave((save) =&gt; { progress = save; });</pre>
+<p>When a player's devices disagree, <code>"merge": "best"</code> keeps the higher numbers and combines lists. Use <code>"latest"</code> if progress can go down, like money.</p>
+<h3>3. Know the limits</h3>
+<ul><li>Your game runs in a sandboxed frame with no network, cookies or browser storage. Bring every file with you.</li><li>Use relative paths, such as <code>game.js</code>. The hub's <code>/sdk/</code>, <code>/fonts/</code> and <code>/css/</code> are also available.</li><li>Games can't have a server of their own, so there's no online play or shared leaderboard yet.</li></ul>
+<h3>4. If your game needs a build</h3>
+<p>Ports never run build steps. Attach the finished files to your latest GitHub release as <code>jetsam-game.zip</code>, with <code>jetsam.json</code> at its top.</p>
+</div>
+      <p class="back"><a class="btn btn--primary" href="/">Back to the port</a></p>
+    </div>
+  </section>
+</main>
+<footer class="foot">
+  <div class="wrap foot__in">
+    <div class="foot__brand">
+      <img src="/assets/jetsam-wordmark.svg" alt="Jetsam" width="128" height="32">
+      <p>A free-floating port. Games where you own the save.</p>
+    </div>
+    <nav class="foot__cols" aria-label="Footer">
+      <div><h4>Play</h4><ul><li><a href="/games/steelmerc/">Steelmerc</a></li><li><a href="/games/popblock/">PopBlock</a></li><li><a href="/games/alleyrunner/">AlleyRunner</a></li></ul></div>
+      <div><h4>Pods</h4><ul><li><a href="/#pod">What’s a pod?</a></li><li><a href="/pod/">Connect a pod</a></li><li><a href="/status/">Port status</a></li><li><a href="/help/">Help</a></li></ul></div>
+      <div><h4>Build</h4><ul><li><a href="/open-source/">Open source</a></li><li><a href="/developers/">Developers</a></li><li><a href="/submit/">Submit a game</a></li></ul></div>
+      <div><h4>Jetsam</h4><ul><li><a href="/about/">About</a></li><li><a href="/privacy/">Privacy</a></li><li><a href="/terms/">Terms</a></li><li><a href="/contact/">Contact</a></li></ul></div>
+    </nav>
+  </div>
+  <div class="wrap foot__base mono">
+    <span>Jetsam · made by <span class="maker">nDessk</span></span>
+    <span aria-hidden="true">// END OF TRANSMISSION <span class="redact">████</span></span>
+  </div>
+</footer>
+</body>
+</html>

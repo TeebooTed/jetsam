@@ -1,0 +1,20 @@
+{
+  "@context": {
+    "@version": 1.1,
+    "@protected": true,
+    "alleyrunner": "https://alleyrunner.jetsam.world/ns#",
+    "xsd": "http://www.w3.org/2001/XMLSchema#",
+
+    "RankedResult": "alleyrunner:RankedResult",
+
+    "mode": { "@id": "alleyrunner:mode" },
+    "period": { "@id": "alleyrunner:period" },
+    "seed": { "@id": "alleyrunner:seed", "@type": "xsd:integer" },
+    "score": { "@id": "alleyrunner:score", "@type": "xsd:integer" },
+    "distance": { "@id": "alleyrunner:distance", "@type": "xsd:integer" },
+    "finishedAt": { "@id": "alleyrunner:finishedAt", "@type": "xsd:dateTime" },
+    "displayName": { "@id": "alleyrunner:displayName" },
+    "portable": { "@id": "alleyrunner:portable", "@type": "xsd:boolean" },
+    "cosmeticKind": { "@id": "alleyrunner:cosmeticKind" }
+  }
+}

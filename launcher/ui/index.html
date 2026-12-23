@@ -1,0 +1,29 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta http-equiv="Content-Security-Policy" content="default-src 'self'; style-src 'self'; script-src 'self'; base-uri 'none'; form-action 'none'" />
+    <title>Jetsam</title>
+    <link rel="stylesheet" href="style.css" />
+  </head>
+  <body>
+    <header>
+      <img src="site/jetsam-wordmark.svg" alt="Jetsam" />
+      <span id="version"></span>
+    </header>
+    <main>
+      <h1 id="title"></h1>
+      <p id="lede"></p>
+      <div id="games"></div>
+      <div id="more"></div>
+      <aside id="pods">
+        <h2>Keep your saves in your own pod</h2>
+        <p>Here, progress stays on this computer. A Solid pod is a personal data store you control, on your own server or with a provider you choose. Play through a Jetsam hub, which you can run at home, and your saves go in your pod. Hubs have leaderboards and online matches too.</p>
+        <a href="https://solidproject.org/get_a_pod" target="_blank" rel="noreferrer">Get a Solid pod</a>
+      </aside>
+    </main>
+    <footer id="bar" hidden><button id="add" class="primary"></button><button id="skip"></button></footer>
+    <script type="module" src="app.js"></script>
+  </body>
+</html>

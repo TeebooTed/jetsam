@@ -1,0 +1,99 @@
+{
+  "name": "jetsam-launcher",
+  "productName": "Jetsam",
+  "version": "0.1.2",
+  "private": true,
+  "description": "Jetsam: pick your games, play them offline. Your saves stay with you.",
+  "author": "Jetsam <noreply@jetsam.invalid>",
+  "homepage": "https://jetsam.world",
+  "type": "module",
+  "main": "main.mjs",
+  "scripts": {
+    "prepare-ui": "node scripts/prepare-ui.mjs",
+    "add-game": "node scripts/add-game.mjs",
+    "start": "npm run prepare-ui && electron .",
+    "test": "npm run prepare-ui && node test/launcher.test.mjs",
+    "dist": "npm run prepare-ui && electron-builder --publish never"
+  },
+  "build": {
+    "appId": "world.jetsam.launcher",
+    "productName": "Jetsam",
+    "publish": [],
+    "electronLanguages": [
+      "en",
+      "en-US"
+    ],
+    "files": [
+      "main.mjs",
+      "library.mjs",
+      "preload.cjs",
+      "ui/**/*",
+      "games/**/*",
+      "package.json"
+    ],
+    "directories": {
+      "buildResources": "build",
+      "output": "release"
+    },
+    "win": {
+      "target": [
+        {
+          "target": "nsis",
+          "arch": [
+            "x64"
+          ]
+        }
+      ],
+      "artifactName": "Jetsam-Windows-Setup.${ext}"
+    },
+    "nsis": {
+      "oneClick": true,
+      "perMachine": false,
+      "runAfterFinish": true,
+      "createDesktopShortcut": true,
+      "deleteAppDataOnUninstall": false
+    },
+    "mac": {
+      "target": [
+        {
+          "target": "dmg",
+          "arch": [
+            "universal"
+          ]
+        }
+      ],
+      "category": "public.app-category.games",
+      "identity": "-",
+      "hardenedRuntime": false,
+      "artifactName": "Jetsam-Mac.${ext}"
+    },
+    "dmg": {
+      "title": "Install Jetsam"
+    },
+    "linux": {
+      "target": [
+        {
+          "target": "deb",
+          "arch": [
+            "x64"
+          ]
+        },
+        {
+          "target": "AppImage",
+          "arch": [
+            "x64"
+          ]
+        }
+      ],
+      "category": "Game",
+      "executableName": "jetsam",
+      "synopsis": "Pick your games and play them offline",
+      "artifactName": "Jetsam-Linux.${ext}"
+    }
+  },
+  "devDependencies": {
+    "electron": "45.8.2",
+    "electron-builder": "26.18.0",
+    "playwright-core": "^1.66.1"
+  }
+}

@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 140" role="img" aria-labelledby="t">
+  <title id="t">Sealed cartridge (coming soon)</title>
+  <g fill="#0A0F1E" stroke="#2A3A5E" stroke-width="2">
+    <path d="M40 14H160L172 26V112H28V26Z"/>
+    <path d="M56 30H144V78H56Z" fill="#05070D"/>
+    <path d="M70 112V126M90 112V126M110 112V126M130 112V126" fill="none"/>
+  </g>
+  <g fill="#1A2640"><rect x="64" y="42" width="72" height="6"/><rect x="64" y="54" width="48" height="6"/><rect x="64" y="66" width="60" height="6"/></g>
+  <path d="M28 92H172" stroke="#FFB347" stroke-width="2" stroke-dasharray="6 5" opacity=".7"/>
+</svg>

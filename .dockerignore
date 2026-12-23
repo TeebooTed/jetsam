@@ -1,0 +1,10 @@
+.git
+**/node_modules
+**/dist
+.jetsam-data
+js
+sdk
+catalog
+mockups
+_tools
+**/.env

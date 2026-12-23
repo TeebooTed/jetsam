@@ -1,0 +1,98 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Your pod — Jetsam</title>
+<meta name="theme-color" content="#05070D">
+<meta name="description" content="Connect your Solid pod and look after your saves.">
+<meta name="author" content="nDessk">
+<meta name="robots" content="index,follow">
+<link rel="canonical" href="https://jetsam.world/pod/">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Jetsam">
+<meta property="og:title" content="Your pod — Jetsam">
+<meta property="og:description" content="Connect your Solid pod and look after your saves.">
+<meta property="og:url" content="https://jetsam.world/pod/">
+<meta property="og:image" content="https://jetsam.world/og.png">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" href="/assets/jetsam-mark.svg" type="image/svg+xml">
+<link rel="icon" href="/favicon-32.png" type="image/png" sizes="32x32">
+<link rel="apple-touch-icon" href="/apple-touch-icon.png">
+<link rel="stylesheet" href="/css/styles.css">
+<link rel="stylesheet" href="/css/games.css">
+<link rel="stylesheet" href="/css/hub.css">
+<script type="module" src="/js/pod.js"></script>
+</head>
+<body class="sub">
+<a class="skip" href="#main">Skip to content</a>
+<header class="nav">
+  <div class="wrap nav__in">
+    <a class="nav__brand" href="/" aria-label="Jetsam home">
+      <img src="/assets/jetsam-mark.svg" alt="" width="30" height="30">
+      <img src="/assets/jetsam-wordmark.svg" alt="Jetsam" width="112" height="28" class="nav__wm">
+    </a>
+    <nav aria-label="Primary">
+      <ul class="nav__links">
+        <li><a href="/#games">Games</a></li>
+        <li><a href="/dock/">Add games</a></li>
+        <li><a href="/#soon">Coming soon</a></li>
+        <li><a href="/#pod">Your pod</a></li>
+        <li><a href="/open-source/">Open source</a></li>
+      </ul>
+    </nav>
+    <a class="btn btn--ghost btn--sm" href="/pod/">Connect pod</a>
+  </div>
+</header>
+<main id="main">
+<section class="pod page podpage">
+  <div class="wrap">
+    <header class="sec-head">
+      <h2>Your pod</h2>
+      <p class="sec-head__sub">Games save in this browser on their own. Connect a Solid pod and the same saves follow you to any device and any Jetsam port.</p>
+    </header>
+    <p class="notice" id="pod-message" role="status"></p>
+    <form class="panel" id="pod-connect" hidden>
+      <label for="pod-address">Your WebID, or your pod provider's address</label>
+      <div class="field"><input id="pod-address" name="address" type="text" inputmode="url" placeholder="https://you.example/profile/card#me" autocapitalize="off" spellcheck="false"><button class="btn btn--primary btn--sm">Connect</button></div>
+      <div class="row__do" id="pod-providers"></div>
+      <p class="hint">You'll sign in on your pod's own page. This port never sees your password. <a href="/solid/">What's a pod?</a></p>
+      <p class="hint" id="pod-first" hidden><strong>No pod yet?</strong> Press the button for where you want it to live, then <strong>Sign up</strong>.</p>
+      <p class="hint" id="pod-none" hidden><strong>No pod yet?</strong> <a href="/solid/">Host your own, or use a provider</a>, then type its address above.</p>
+    </form>
+    <div class="panel" id="pod-insecure" hidden>
+      <h4>Pods need a secure address</h4>
+      <p>Browsers only allow pod sign-in over https or on localhost, and this port was opened over plain http. Games still save in this browser. The port's owner can fix it by <a href="/help/">putting the port behind https</a>.</p>
+    </div>
+    <div class="panel" id="pod-connected" hidden>
+      <h4>Connected as <a id="pod-webid" rel="noreferrer"></a></h4>
+      <p class="hint">Saves are in <code id="pod-folder"></code></p>
+      <div class="row__do"><button class="btn btn--ghost btn--sm" id="pod-disconnect" type="button">Disconnect</button></div>
+    </div>
+    <h3>Your saves</h3>
+    <p class="hint" id="pod-empty" hidden>No games here use browser saves yet. Steelmerc, PopBlock and AlleyRunner have their own pod login inside the game, because their servers sign every save.</p>
+    <div class="rows" id="pod-saves"></div>
+  </div>
+</section>
+
+</main>
+<footer class="foot">
+  <div class="wrap foot__in">
+    <div class="foot__brand">
+      <img src="/assets/jetsam-wordmark.svg" alt="Jetsam" width="128" height="32">
+      <p>A free-floating port. Games where you own the save.</p>
+    </div>
+    <nav class="foot__cols" aria-label="Footer">
+      <div><h4>Play</h4><ul><li><a href="/games/steelmerc/">Steelmerc</a></li><li><a href="/games/popblock/">PopBlock</a></li><li><a href="/games/alleyrunner/">AlleyRunner</a></li></ul></div>
+      <div><h4>Pods</h4><ul><li><a href="/#pod">What’s a pod?</a></li><li><a href="/pod/">Connect a pod</a></li><li><a href="/status/">Port status</a></li><li><a href="/help/">Help</a></li></ul></div>
+      <div><h4>Build</h4><ul><li><a href="/open-source/">Open source</a></li><li><a href="/developers/">Developers</a></li><li><a href="/submit/">Submit a game</a></li></ul></div>
+      <div><h4>Jetsam</h4><ul><li><a href="/about/">About</a></li><li><a href="/privacy/">Privacy</a></li><li><a href="/terms/">Terms</a></li><li><a href="/contact/">Contact</a></li></ul></div>
+    </nav>
+  </div>
+  <div class="wrap foot__base mono">
+    <span>Jetsam · made by <span class="maker">nDessk</span></span>
+    <span aria-hidden="true">// END OF TRANSMISSION <span class="redact">████</span></span>
+  </div>
+</footer>
+</body>
+</html>

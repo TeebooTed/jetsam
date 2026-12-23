@@ -1,0 +1,52 @@
+/* Copyright 2026 nDessk
+   SPDX-License-Identifier: Apache-2.0 */
+
+/* The hub's own pages: adding games, pod, status. */
+.page h3{font-size:22px;margin:52px 0 16px}
+.page h4{font-size:19px;overflow-wrap:anywhere}
+.hint{color:var(--muted);font-size:15px;margin-top:10px}
+.hint:empty,.notice:empty{display:none}
+.page code{font:400 .92em var(--mono);color:var(--text);overflow-wrap:anywhere}
+.panel{background:var(--panel);border:1px solid var(--line);border-radius:6px;padding:24px;max-width:760px}
+.panel[hidden]{display:none}
+.panel p{color:var(--muted);font-size:16px;margin-top:10px}
+.panel p.hint{font-size:15px}
+.panel+.panel{margin-top:16px}
+.panel label{display:block;font-weight:600;margin-bottom:10px}
+.field{display:flex;gap:12px}
+.field input{flex:1;min-width:0;height:42px;padding:0 14px;font:400 16px var(--body);color:var(--text);background:var(--void);border:1px solid #3A4C74;border-radius:var(--r)}
+.field input::placeholder{color:#7F91AD}
+.page button.btn,.page label.btn{border:0;cursor:pointer;margin:0}
+.page button.btn:disabled{opacity:.45;cursor:default}
+.page label.btn:focus-within{outline:2px solid var(--amber);outline-offset:3px}
+.notice{max-width:760px;margin-bottom:20px;padding:14px 18px;border-radius:6px;background:#10233A;color:var(--text);font-size:16px}
+.notice[data-bad=true]{background:#3A1712}
+.rows{display:grid;gap:12px;max-width:940px}
+.row{display:flex;flex-wrap:wrap;align-items:center;gap:16px 28px;padding:20px 22px;background:var(--panel);border:1px solid var(--line);border-radius:6px}
+.row__text{flex:1 1 340px;min-width:0}
+.row__text h4{color:var(--key,var(--text))}
+.row__text p{color:var(--muted);font-size:16px;margin-top:4px}
+.row__text p.hint{font-size:14px}
+.row__do{display:flex;flex-wrap:wrap;gap:10px}
+.panel .row__do{margin-top:18px}
+.panel .row__do:empty{display:none}
+.row details{flex-basis:100%;color:var(--muted);font-size:15px}
+.row pre{margin:10px 0 0;padding:14px;max-height:280px;overflow:auto;background:var(--void);border-radius:4px;font:400 13px/1.5 var(--mono)}
+.can{margin-top:16px;display:grid;gap:8px;font-size:16px;padding-left:20px;list-style:disc}
+.figures{display:flex;flex-wrap:wrap;gap:20px 64px;margin:0}
+.figures dt{color:var(--muted);font-size:15px}
+.figures dd{margin:4px 0 0;font:700 36px/1.1 var(--display);font-variant-numeric:tabular-nums}
+.matches{display:grid;gap:8px}
+.card__blank{height:100%;display:grid;place-items:center;font:700 96px/1 var(--display);color:var(--key);background:var(--midnight)}
+.prose{max-width:680px}
+.prose h3{margin:40px 0 10px}
+.prose p,.prose li{color:var(--muted);margin-top:10px}
+.prose ul,.prose ol{padding-left:22px;list-style:disc}
+.prose ol{list-style:decimal}
+.prose pre{margin-top:14px;padding:16px;overflow:auto;background:var(--panel);border-radius:6px;font:400 14px/1.6 var(--mono)}
+@media (max-width:560px){.field{flex-direction:column}.field input{flex:none}.field .btn{justify-content:center}}
+
+/* The footer line is in capitals, but the name keeps its own spelling. */
+.maker { text-transform: none; }
+
+.cards + .back { margin-top: 28px; }

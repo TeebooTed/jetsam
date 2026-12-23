@@ -1,0 +1,31 @@
+<p>A Jetsam-compatible game is a public GitHub repository with a <code>jetsam.json</code> file and web files that are ready to play. A port's owner pastes the link, sees what the game is, and adds it.</p>
+<h3>1. Describe it</h3>
+<p>Put <code>jetsam.json</code> at the top of the repository:</p>
+<pre>{
+  "jetsam": 1,
+  "id": "tide-pool",
+  "name": "Tide Pool",
+  "version": "1.0.0",
+  "summary": "Match shells before the tide comes in.",
+  "entry": "index.html",
+  "art": "art.svg",
+  "color": "#8BFF9A",
+  "save": {
+    "merge": "best",
+    "stats": [{ "key": "best", "label": "Best score" }]
+  }
+}</pre>
+<h3>2. Save progress</h3>
+<p>The hub keeps the save and copies it to the player's pod. Your game hands over plain JSON, up to 256 KB:</p>
+<pre>import { connect } from "/sdk/jetsam.js";
+
+const jetsam = await connect();
+let progress = jetsam.save ?? { best: 0 };
+
+jetsam.store({ best: Math.max(progress.best, score) });
+jetsam.onSave((save) =&gt; { progress = save; });</pre>
+<p>When a player's devices disagree, <code>"merge": "best"</code> keeps the higher numbers and combines lists. Use <code>"latest"</code> if progress can go down, like money.</p>
+<h3>3. Know the limits</h3>
+<ul><li>Your game runs in a sandboxed frame with no network, cookies or browser storage. Bring every file with you.</li><li>Use relative paths, such as <code>game.js</code>. The hub's <code>/sdk/</code>, <code>/fonts/</code> and <code>/css/</code> are also available.</li><li>Games can't have a server of their own, so there's no online play or shared leaderboard yet.</li></ul>
+<h3>4. If your game needs a build</h3>
+<p>Ports never run build steps. Attach the finished files to your latest GitHub release as <code>jetsam-game.zip</code>, with <code>jetsam.json</code> at its top.</p>

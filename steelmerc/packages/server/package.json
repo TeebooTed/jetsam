@@ -1,0 +1,24 @@
+{
+  "name": "@steelmerc/server",
+  "private": true,
+  "license": "Apache-2.0",
+  "author": "nDessk",
+  "version": "0.1.0",
+  "type": "module",
+  "scripts": {
+    "dev": "tsx watch --env-file-if-exists=../../.env src/main.ts",
+    "start": "tsx --env-file-if-exists=../../.env src/main.ts",
+    "build": "tsc -p tsconfig.json"
+  },
+  "dependencies": {
+    "@colyseus/core": "~0.18.29",
+    "@colyseus/ws-transport": "~0.18.5",
+    "@inrupt/solid-client-authn-node": "^5.0.3",
+    "@steelmerc/jetsam": "workspace:*",
+    "@steelmerc/shared": "workspace:*"
+  },
+  "devDependencies": {
+    "@types/node": "^22.10.0",
+    "tsx": "^4.19.2"
+  }
+}

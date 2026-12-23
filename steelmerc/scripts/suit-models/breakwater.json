@@ -1,0 +1,71 @@
+{
+  "source": "SteelMerc-Breakwater.glb (owner, 2026-11-20; one fused mesh, untextured)",
+  "yawDeg": 90,
+  "scale": 10.4,
+  "triangles": 30000,
+  "ankleY": 1.0,
+  "cut": {
+    "hipY": 6.0,
+    "kneeY": 3.3,
+    "pelvisDepth": 0.8,
+    "pelvisHalfX": 0.6,
+    "armX": 2.2,
+    "armMinY": 3.5,
+    "headY": 8.6,
+    "headHalfX": 0.8
+  },
+  "joints": { "hip": 0.65, "knee": 0.6, "ankle": 0.5, "shoulder": 0.75 },
+  "cavity": { "tone": "dark", "threshold": 0.36, "smooth": 3, "skip": ["dark", "metal"] },
+  "materials": {
+    "primary": [0.36, 0.42, 0.3],
+    "secondary": [0.55, 0.57, 0.55],
+    "accent": [0.9, 0.45, 0.12],
+    "dark": [0.1, 0.1, 0.11],
+    "metal": [0.45, 0.46, 0.48]
+  },
+  "pelvis": { "part": "pelvis", "tone": "accent" },
+  "legs": {
+    "L": { "thigh": "thighL", "shin": "shinL", "tone": "primary", "footTone": "dark" },
+    "R": { "thigh": "thighR", "shin": "shinR", "tone": "primary", "footTone": "dark" }
+  },
+  "torso": [
+    { "part": "torso", "zone": "center_torso", "tone": "primary" },
+    { "part": "head", "zone": "head", "tone": "primary" }
+  ],
+  "arms": {
+    "L": {
+      "endPart": "armL",
+      "swingDeg": 5,
+      "pivotPart": "armL",
+      "pivotDrop": 0.7,
+      "pieces": [{ "part": "armL", "tone": "secondary" }]
+    },
+    "R": {
+      "endPart": "armR",
+      "swingDeg": 22,
+      "pivotPart": "armR",
+      "pivotDrop": 0.7,
+      "pieces": [{ "part": "armR", "tone": "secondary" }]
+    }
+  },
+  "eye": { "part": "head", "axis": 2, "sign": -1 },
+  "muzzles": [
+    { "part": "armR", "axis": 1, "sign": -1, "arm": "R" },
+    { "part": "armL", "axis": 1, "sign": -1, "arm": "L" },
+    { "at": [-1.4, 6.5, -1.4] },
+    { "at": [1.5, 9.4, -0.3] },
+    { "at": [-1.5, 9.4, -0.3] },
+    { "at": [0, 6.2, -1.5] }
+  ],
+  "decals": [
+    {
+      "name": "decal_number",
+      "part": "armL",
+      "axis": 0,
+      "sign": -1,
+      "arm": "L",
+      "rotYDeg": -90,
+      "offset": [-0.03, 0, 0]
+    }
+  ]
+}

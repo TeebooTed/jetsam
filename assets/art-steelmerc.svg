@@ -1,0 +1,54 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 600 340" role="img" aria-labelledby="t d" preserveAspectRatio="xMidYMid slice">
+  <title id="t">Steelmerc key art (placeholder)</title>
+  <desc id="d">Original illustration: a bipedal mercenary mech suit in silhouette on a neon grid, framed by targeting brackets.</desc>
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#05070D"/><stop offset=".66" stop-color="#101A33"/><stop offset="1" stop-color="#05070D"/></linearGradient>
+    <radialGradient id="flare" cx="300" cy="215" r="210" gradientUnits="userSpaceOnUse"><stop offset="0" stop-color="#FF8A2A" stop-opacity=".55"/><stop offset="1" stop-color="#FF8A2A" stop-opacity="0"/></radialGradient>
+    <linearGradient id="armor" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#1A2640"/><stop offset="1" stop-color="#080D19"/></linearGradient>
+    <filter id="g" x="-20%" y="-20%" width="140%" height="140%"><feGaussianBlur stdDeviation="3" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter>
+  </defs>
+  <rect width="600" height="340" fill="url(#bg)"/>
+  <rect width="600" height="340" fill="url(#flare)"/>
+  <!-- distant skyline -->
+  <path d="M0 230V200H40V186H70V206H110V176H130V196H170V210H430V190H460V170H490V196H530V184H560V204H600V230Z" fill="#0A1224"/>
+  <!-- grid floor -->
+  <g stroke="#3FA9FF" stroke-width="1" opacity=".55">
+    <path d="M0 230H600M0 238H600M0 250H600M0 268H600M0 296H600M0 336H600"/>
+    <path d="M300 230V340M260 230L150 340M220 230L0 340M180 230L-150 340M340 230L450 340M380 230L600 340M420 230L750 340"/>
+  </g>
+  <ellipse cx="300" cy="300" rx="90" ry="10" fill="#000" opacity=".6"/>
+  <!-- mech -->
+  <g fill="url(#armor)" stroke="#7DF9FF" stroke-width="1.6" stroke-linejoin="round">
+    <path d="M268 200H290L285 240H262Z"/><path d="M310 200H332L338 240H315Z"/>
+    <path d="M258 240H288L296 290H250Z"/><path d="M312 240H342L350 290H304Z"/>
+    <path d="M240 290H302L306 300H236Z"/><path d="M298 290H360L364 300H294Z"/>
+    <path d="M265 185H335L325 202H275Z"/>
+    <path d="M205 152H232L228 206H210Z"/>
+    <path d="M368 152H395L398 200H372Z"/>
+    <path d="M255 118H345L362 150L345 187H255L238 150Z"/>
+    <path d="M208 118L250 110L252 152L213 156Z"/><path d="M392 118L350 110L348 152L387 156Z"/>
+    <path d="M280 92H320L332 116H268Z"/>
+  </g>
+  <!-- barrel, details -->
+  <path d="M378 200L384 246H392L388 200Z" fill="#0B1222" stroke="#7DF9FF" stroke-width="1.4"/>
+  <g stroke="#3FA9FF" stroke-width="1.2" fill="none" opacity=".8">
+    <path d="M270 132H330M262 150H338M280 168H320"/><path d="M300 118V186"/><path d="M266 255H284M316 255H334"/>
+  </g>
+  <g filter="url(#g)">
+    <rect x="284" y="101" width="32" height="5" fill="#FFB347"/>
+    <circle cx="300" cy="150" r="7" fill="#FF8A2A"/>
+    <rect x="215" y="128" width="20" height="3" fill="#7DF9FF"/><rect x="365" y="128" width="20" height="3" fill="#7DF9FF"/>
+  </g>
+  <!-- targeting brackets -->
+  <g stroke="#7DF9FF" stroke-width="2" fill="none" opacity=".75">
+    <path d="M178 70V52H200M422 70V52H400M178 290V308H200M422 290V308H400"/>
+  </g>
+  <g stroke="#FFB347" stroke-width="1.2" fill="none" opacity=".8">
+    <circle cx="470" cy="110" r="22"/><path d="M470 80V96M470 124V140M440 110H456M484 110H500"/>
+  </g>
+  <!-- four suit pips (unnamed shapes, names live in HTML) -->
+  <g fill="none" stroke="#7DF9FF" stroke-width="1.5">
+    <rect x="30" y="30" width="14" height="14"/><rect x="52" y="30" width="14" height="14"/><rect x="74" y="30" width="14" height="14"/><rect x="96" y="30" width="14" height="14"/>
+  </g>
+  <rect x="33" y="33" width="8" height="8" fill="#FFB347"/>
+</svg>

@@ -1,0 +1,8 @@
+dist
+node_modules
+pnpm-lock.yaml
+.pod-data
+docs
+CLAUDE.md
+.server-data
+packages/client/public/suits/*.glb

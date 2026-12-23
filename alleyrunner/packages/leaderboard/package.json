@@ -1,0 +1,23 @@
+{
+  "name": "@alleyrunner/leaderboard",
+  "private": true,
+  "license": "Apache-2.0",
+  "author": "nDessk",
+  "version": "0.1.0",
+  "type": "module",
+  "scripts": {
+    "dev": "tsx watch --env-file-if-exists=../../.env src/main.ts",
+    "start": "tsx --env-file-if-exists=../../.env src/main.ts",
+    "test": "vitest run",
+    "build": "tsc -p tsconfig.json --noEmit"
+  },
+  "dependencies": {
+    "@alleyrunner/jetsam": "workspace:*",
+    "@alleyrunner/shared": "workspace:*"
+  },
+  "devDependencies": {
+    "@types/node": "^22.10.0",
+    "tsx": "^4.19.2",
+    "vitest": "^2.1.8"
+  }
+}

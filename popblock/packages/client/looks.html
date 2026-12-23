@@ -1,0 +1,46 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>PopBlock looks</title>
+    <style>
+      body {
+        margin: 0;
+        background: #0b1a22;
+        color: #e8fbf6;
+        font:
+          600 14px ui-rounded,
+          system-ui,
+          sans-serif;
+      }
+      .grid {
+        display: grid;
+        grid-template-columns: repeat(5, 1fr);
+        gap: 14px;
+        padding: 16px;
+      }
+      .look {
+        background: #10262f;
+        border-radius: 12px;
+        padding: 10px;
+        text-align: center;
+      }
+      .row {
+        display: flex;
+        gap: 3px;
+        justify-content: center;
+        margin-top: 6px;
+      }
+      canvas,
+      img {
+        width: 40px;
+        height: 40px;
+      }
+    </style>
+  </head>
+  <body>
+    <div class="grid" id="g"></div>
+    <script type="module" src="/src/looks-preview.ts"></script>
+  </body>
+</html>

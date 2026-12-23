@@ -1,0 +1,13 @@
+{
+  "jetsam": 1,
+  "id": "steelmerc",
+  "name": "Steelmerc",
+  "version": "0.1.0",
+  "summary": "Browser mech combat. Suit up as a hired gun and fight it out.",
+  "genre": "Mech combat",
+  "features": ["Gull", "Breakwater", "Kraken", "Corsair"],
+  "color": "#FFB347",
+  "art": "art.svg",
+  "entry": "index.html",
+  "service": "steelmerc"
+}

@@ -1,0 +1,81 @@
+# Builds the Jetsam installers on real Windows, Mac and Linux machines, installs each one, and
+# plays through the installed copy. The installers are kept with the run for 30 days; nothing is
+# published. A tag such as launcher-v0.1.2 also puts them in a draft release for a person to publish.
+name: Launcher
+on:
+  workflow_dispatch:
+  push:
+    branches: ["**"]
+    tags: ["launcher-v*"]
+    paths: ["launcher/**", ".github/workflows/launcher.yml"] # tags always run
+permissions:
+  contents: read
+concurrency:
+  group: launcher-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  build:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [windows-latest, macos-latest, ubuntu-latest]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 25
+    defaults:
+      run:
+        working-directory: launcher
+        shell: bash
+    env:
+      JETSAM_SHOTS: shots
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: npm ci
+      - run: npm run dist
+      - name: Install and test (Windows)
+        if: runner.os == 'Windows'
+        run: |
+          powershell -Command "Start-Process -Wait -FilePath release/Jetsam-Windows-Setup.exe -ArgumentList '/S'"
+          app=$(find "$LOCALAPPDATA/Programs" -maxdepth 2 -name Jetsam.exe | head -1)
+          test -n "$app"
+          JETSAM_APP="$(cygpath -w "$app")" npm test
+      - name: Install and test (Mac)
+        if: runner.os == 'macOS'
+        run: |
+          hdiutil attach -nobrowse -mountpoint /tmp/jetsam release/Jetsam-Mac.dmg
+          cp -R /tmp/jetsam/Jetsam.app /Applications/
+          codesign --verify --deep --strict /Applications/Jetsam.app
+          JETSAM_APP=/Applications/Jetsam.app/Contents/MacOS/Jetsam npm test
+      - name: Install and test (Linux)
+        if: runner.os == 'Linux'
+        run: |
+          sudo apt-get update -q
+          sudo apt-get install -y -q ./release/Jetsam-Linux.deb xvfb
+          JETSAM_APP="$(readlink -f "$(command -v jetsam)")" xvfb-run -a -s "-screen 0 1400x1000x24" npm test
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: Jetsam-${{ runner.os }}
+          retention-days: 30
+          path: |
+            launcher/release/Jetsam-Windows-Setup.exe
+            launcher/release/Jetsam-Mac.dmg
+            launcher/release/Jetsam-Linux.deb
+            launcher/release/Jetsam-Linux.AppImage
+            launcher/shots/*.png
+  release:
+    if: startsWith(github.ref, 'refs/tags/launcher-v')
+    needs: build
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          path: built
+      - run: gh release create "$TAG" --repo "$GITHUB_REPOSITORY" --draft --title "Jetsam ${TAG#launcher-v}" --generate-notes built/*/release/Jetsam-*
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ github.ref_name }}

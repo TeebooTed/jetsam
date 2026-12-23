@@ -1,0 +1,9 @@
+/* Copyright 2026 nDessk
+   SPDX-License-Identifier: Apache-2.0 */
+
+/* Generated from data/games.json. Permanent per-game colors. */
+:root {
+  --game-steelmerc: #FFB347;
+  --game-popblock: #FF5FA2;
+  --game-alleyrunner: #7DF9FF;
+}

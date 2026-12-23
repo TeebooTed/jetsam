@@ -1,0 +1,71 @@
+{
+  "source": "SteelMerc-Gull.glb (owner, 2026-11-20; part-split, untextured)",
+  "partPrefix": "tripo_part_",
+  "yawDeg": 90,
+  "scale": 7.56,
+  "triangles": 30000,
+  "ankleY": 0.6,
+  "cavity": {
+    "tone": "primary",
+    "threshold": 0.36,
+    "smooth": 3,
+    "skip": ["primary", "dark", "metal"]
+  },
+  "materials": {
+    "primary": [0.18, 0.19, 0.21],
+    "secondary": [0.86, 0.87, 0.88],
+    "accent": [0.95, 0.75, 0.15],
+    "dark": [0.1, 0.1, 0.11],
+    "metal": [0.45, 0.46, 0.48]
+  },
+  "pelvis": { "part": 8, "tone": "primary" },
+  "legs": {
+    "L": { "thigh": 3, "shin": 2, "tone": "secondary", "footTone": "primary" },
+    "R": { "thigh": 7, "shin": 1, "tone": "secondary", "footTone": "primary" }
+  },
+  "torso": [
+    { "part": 0, "zone": "center_torso", "tone": "secondary" },
+    { "part": 4, "zone": "center_torso", "tone": "secondary" },
+    { "part": 14, "zone": "center_torso", "tone": "primary" },
+    { "part": 9, "zone": "head", "tone": "primary" }
+  ],
+  "arms": {
+    "L": {
+      "pivotPart": 10,
+      "pivotDrop": 0.3,
+      "pieces": [
+        { "part": 10, "tone": "secondary" },
+        { "part": 6, "tone": "dark" },
+        { "part": 12, "tone": "accent" }
+      ]
+    },
+    "R": {
+      "pivotPart": 5,
+      "pivotDrop": 0.3,
+      "endPart": 13,
+      "swingDeg": 8,
+      "pieces": [
+        { "part": 5, "tone": "secondary" },
+        { "part": 13, "tone": "primary" },
+        { "part": 11, "tone": "accent" }
+      ]
+    }
+  },
+  "eye": { "part": 9, "axis": 2, "sign": -1 },
+  "muzzles": [
+    { "part": 6, "axis": 2, "sign": -1, "arm": "L" },
+    { "part": 13, "axis": 1, "sign": -1, "arm": "R" },
+    { "part": 11, "axis": 1, "sign": 1 }
+  ],
+  "decals": [
+    {
+      "name": "decal_number",
+      "part": 12,
+      "axis": 0,
+      "sign": -1,
+      "arm": "L",
+      "rotYDeg": -90,
+      "offset": [-0.03, 0, 0]
+    }
+  ]
+}

@@ -1,0 +1,38 @@
+# Jetsam at home: the hub on http://localhost:8080 and a Solid pod server on http://localhost:3000.
+#   docker compose up -d --build
+# Settings go in a .env file; docs/self-hosting.md lists them.
+services:
+  jetsam:
+    build: .
+    image: jetsam:local
+    restart: unless-stopped
+    # Sharing the pod server's network lets "localhost:3000" mean the same thing to your browser
+    # and to the games' servers, which both have to reach the pod at one address.
+    network_mode: service:pod
+    depends_on: [pod]
+    environment:
+      JETSAM_PORT: ${JETSAM_PORT:-8080}
+      JETSAM_ORIGIN: ${JETSAM_ORIGIN:-http://localhost:${JETSAM_PORT:-8080}}
+      JETSAM_NAME: ${JETSAM_NAME:-Jetsam}
+      JETSAM_PASSWORD: ${JETSAM_PASSWORD:-}
+      JETSAM_GAMES: ${JETSAM_GAMES-steelmerc,popblock,alleyrunner}
+      JETSAM_PROVIDERS: ${JETSAM_PROVIDERS:-Home pod=${POD_ORIGIN:-http://localhost:${POD_PORT:-3000}}, solidcommunity.net=https://solidcommunity.net}
+    volumes:
+      - jetsam-data:/data
+
+  pod:
+    # An exact version, because server/pod/ replaces one of its pages.
+    image: solidproject/community-server:7.3.1
+    restart: unless-stopped
+    command: ["-c", "@css:config/file.json", "-f", "/data", "-p", "${POD_PORT:-3000}", "-b", "${POD_ORIGIN:-http://localhost:${POD_PORT:-3000}}"]
+    ports:
+      # The hub's port is published here because it shares this network.
+      - "${JETSAM_BIND:-127.0.0.1}:${JETSAM_PORT:-8080}:${JETSAM_PORT:-8080}"
+      - "${JETSAM_BIND:-127.0.0.1}:${POD_PORT:-3000}:${POD_PORT:-3000}"
+    volumes:
+      - pod-data:/data
+      - ./server/pod/register.html.ejs:/community-server/templates/identity/password/register.html.ejs:ro
+
+volumes:
+  jetsam-data:
+  pod-data:

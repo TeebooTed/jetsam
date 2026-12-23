@@ -1,0 +1,21 @@
+{
+  "name": "@steelmerc/shared",
+  "private": true,
+  "license": "Apache-2.0",
+  "author": "nDessk",
+  "version": "0.1.0",
+  "type": "module",
+  "main": "./src/index.ts",
+  "types": "./src/index.ts",
+  "exports": {
+    ".": "./src/index.ts"
+  },
+  "scripts": {
+    "test": "vitest run",
+    "build": "tsc -p tsconfig.json"
+  },
+  "devDependencies": {
+    "msgpackr": "^2.1.4",
+    "vitest": "^2.1.8"
+  }
+}

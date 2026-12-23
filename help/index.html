@@ -1,0 +1,92 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Help — Jetsam</title>
+<meta name="theme-color" content="#05070D">
+<meta name="description" content="Help">
+<meta name="author" content="nDessk">
+<meta name="robots" content="index,follow">
+<link rel="canonical" href="https://jetsam.world/help/">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Jetsam">
+<meta property="og:title" content="Help — Jetsam">
+<meta property="og:description" content="Help">
+<meta property="og:url" content="https://jetsam.world/help/">
+<meta property="og:image" content="https://jetsam.world/og.png">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" href="/assets/jetsam-mark.svg" type="image/svg+xml">
+<link rel="icon" href="/favicon-32.png" type="image/png" sizes="32x32">
+<link rel="apple-touch-icon" href="/apple-touch-icon.png">
+<link rel="stylesheet" href="/css/styles.css">
+<link rel="stylesheet" href="/css/games.css">
+<link rel="stylesheet" href="/css/hub.css">
+</head>
+<body class="sub">
+<a class="skip" href="#main">Skip to content</a>
+<header class="nav">
+  <div class="wrap nav__in">
+    <a class="nav__brand" href="/" aria-label="Jetsam home">
+      <img src="/assets/jetsam-mark.svg" alt="" width="30" height="30">
+      <img src="/assets/jetsam-wordmark.svg" alt="Jetsam" width="112" height="28" class="nav__wm">
+    </a>
+    <nav aria-label="Primary">
+      <ul class="nav__links">
+        <li><a href="/#games">Games</a></li>
+        <li><a href="/dock/">Add games</a></li>
+        <li><a href="/#soon">Coming soon</a></li>
+        <li><a href="/#pod">Your pod</a></li>
+        <li><a href="/open-source/">Open source</a></li>
+      </ul>
+    </nav>
+    <a class="btn btn--ghost btn--sm" href="/pod/">Connect pod</a>
+  </div>
+</header>
+<main id="main">
+<section class="pod page">
+    <div class="wrap">
+      <header class="sec-head">
+        <p class="eyebrow eyebrow--plain">Pods</p>
+        <h2>Help</h2>
+        
+      </header>
+      <div class="prose"><h3>Do I need a pod to play?</h3>
+<p>No. Games save in your browser by themselves. A pod lets the same saves follow you to other devices and other ports.</p>
+<h3>How do I get a pod?</h3>
+<p>Host one yourself, on the pod server that comes with Jetsam, or use a provider such as <a href="https://solidcommunity.net" rel="noreferrer">solidcommunity.net</a>. The buttons on <a href="/pod/">the pod page</a> show what this port offers, and any other Solid provider works too. <a href="/solid/">About pods</a> compares the two and has the steps.</p>
+<h3>What do I type to connect it?</h3>
+<p>Your WebID, which looks like <code>https://you.example/profile/card#me</code>, or just your provider's address. You sign in on your pod's own page, so this port never sees your password.</p>
+<h3>Why does this port say pods need a secure address?</h3>
+<p>Browsers only allow the cryptography that pod sign-in uses on https pages and on localhost. If you own this port, put it behind a reverse proxy with a certificate, such as Caddy, Traefik or Tailscale Serve, and set <code>JETSAM_ORIGIN</code> to the https address.</p>
+<h3>Where are my Steelmerc, PopBlock and AlleyRunner saves?</h3>
+<p>These three have their own pod login: on Steelmerc's title screen, and behind the gear button in PopBlock and AlleyRunner. Their servers sign every save so nobody can edit in extra suits or a better score. A save earned on one port is signed by that port, and another port won't accept it. If you play as a guest, PopBlock and AlleyRunner keep your progress in this browser only, and it isn't copied to your pod when you log in later.</p>
+<h3>Who sees my leaderboard times?</h3>
+<p>Nobody, unless you publish them. PopBlock and AlleyRunner each have a leaderboard for this port, and you choose result by result. Unpublishing takes a result off again. Players under 13 can't publish.</p>
+<h3>How do I add or remove games?</h3>
+<p>The port's owner does that on <a href="/dock/">Add games</a>. Removing a game never deletes anyone's saves.</p>
+</div>
+      <p class="back"><a class="btn btn--primary" href="/">Back to the port</a></p>
+    </div>
+  </section>
+</main>
+<footer class="foot">
+  <div class="wrap foot__in">
+    <div class="foot__brand">
+      <img src="/assets/jetsam-wordmark.svg" alt="Jetsam" width="128" height="32">
+      <p>A free-floating port. Games where you own the save.</p>
+    </div>
+    <nav class="foot__cols" aria-label="Footer">
+      <div><h4>Play</h4><ul><li><a href="/games/steelmerc/">Steelmerc</a></li><li><a href="/games/popblock/">PopBlock</a></li><li><a href="/games/alleyrunner/">AlleyRunner</a></li></ul></div>
+      <div><h4>Pods</h4><ul><li><a href="/#pod">What’s a pod?</a></li><li><a href="/pod/">Connect a pod</a></li><li><a href="/status/">Port status</a></li><li><a href="/help/">Help</a></li></ul></div>
+      <div><h4>Build</h4><ul><li><a href="/open-source/">Open source</a></li><li><a href="/developers/">Developers</a></li><li><a href="/submit/">Submit a game</a></li></ul></div>
+      <div><h4>Jetsam</h4><ul><li><a href="/about/">About</a></li><li><a href="/privacy/">Privacy</a></li><li><a href="/terms/">Terms</a></li><li><a href="/contact/">Contact</a></li></ul></div>
+    </nav>
+  </div>
+  <div class="wrap foot__base mono">
+    <span>Jetsam · made by <span class="maker">nDessk</span></span>
+    <span aria-hidden="true">// END OF TRANSMISSION <span class="redact">████</span></span>
+  </div>
+</footer>
+</body>
+</html>

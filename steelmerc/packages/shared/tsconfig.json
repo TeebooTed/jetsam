@@ -1,0 +1,6 @@
+{
+  "extends": "../../tsconfig.base.json",
+  // No ambient @types (node, DOM): the simulation must stay platform-free (CLAUDE.md rule 1).
+  "compilerOptions": { "types": [] },
+  "include": ["src", "test"]
+}

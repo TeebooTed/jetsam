@@ -1,0 +1,8 @@
+.DS_Store
+node_modules/
+# Built by npm run build
+/js/
+/sdk/
+/catalog/
+# Made by npm start
+/.jetsam-data/

@@ -1,0 +1,12 @@
+Jetsam, Steelmerc, PopBlock and AlleyRunner
+Copyright 2026 nDessk
+
+The Jetsam hub and the games that ship with it, Steelmerc, PopBlock and
+AlleyRunner, were originated by nDessk.
+
+Included work by others, under its own license:
+- The fonts in fonts/ (see fonts/README.md).
+- alleyrunner/packages/client/public/basis/, the Basis Universal transcoder
+  by Binomial LLC, Apache License 2.0, as distributed with three.js.
+- server/pod/register.html.ejs, changed from Community Solid Server 7.3.1,
+  (c) Inrupt Inc. and imec, MIT license.

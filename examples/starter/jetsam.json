@@ -1,0 +1,13 @@
+{
+  "jetsam": 1,
+  "id": "tide-pool",
+  "name": "Tide Pool",
+  "version": "1.0.0",
+  "summary": "Tap the lit shell before the tide comes in. A starter for your own game.",
+  "genre": "Starter",
+  "entry": "index.html",
+  "art": "art.svg",
+  "color": "#8BFF9A",
+  "license": "Apache-2.0",
+  "save": { "merge": "best", "stats": [{ "key": "best", "label": "Best score" }] }
+}

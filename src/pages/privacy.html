@@ -1,0 +1,9 @@
+<p>This describes the Jetsam software. Whoever runs this port could change it or keep their own web server logs, so ask them if it matters to you.</p>
+<h3>What stays with you</h3>
+<ul><li>Game saves are kept in your browser, and in your Solid pod if you connect one.</li><li>Your browser talks to your pod directly. Your pod sign-in isn't sent to this port, except when you log in to Steelmerc, PopBlock or AlleyRunner.</li><li>Disconnecting your pod removes this browser's copies of saves that have reached it.</li></ul>
+<h3>What this port keeps</h3>
+<ul><li>The list of added games.</li><li>For players who log in to those three games, a scrambled fingerprint of their WebID with a save number, so an old save can't be reused.</li><li>PopBlock and AlleyRunner results that players chose to publish: the name, WebID, score and times. A result is dropped within a day of being unpublished.</li></ul>
+<h3>Logging in to Steelmerc, PopBlock and AlleyRunner</h3>
+<p>The game's server uses your pod sign-in to read and write your save. It holds that in memory only, and drops it when you log out, after two hours without activity, or when the port restarts.</p>
+<h3>Added games</h3>
+<p>A game added from GitHub runs in a locked-down frame. It can read and write its own save, and can't see your pod sign-in, your WebID or other games' saves. This port sends no analytics and loads nothing from other companies.</p>

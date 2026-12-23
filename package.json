@@ -1,0 +1,26 @@
+{
+  "name": "jetsam-home",
+  "private": true,
+  "license": "Apache-2.0",
+  "author": "nDessk",
+  "description": "Jetsam: a self-hostable port for games whose saves live in the player's own Solid pod.",
+  "scripts": {
+    "build": "node scripts/bundle.mjs && node scripts/build.mjs",
+    "build:pages": "node scripts/build.mjs",
+    "check": "node scripts/check.mjs",
+    "test": "node --test test/*.test.mjs",
+    "start": "node server/port.mjs"
+  },
+  "type": "module",
+  "engines": {
+    "node": ">=22.13"
+  },
+  "devDependencies": {
+    "@uvdsl/solid-oidc-client-browser": "^0.2.3",
+    "esbuild": "^0.28.2",
+    "n3": "^2.13.12"
+  },
+  "dependencies": {
+    "@digitalbazaar/ed25519-multikey": "^1.3.1"
+  }
+}

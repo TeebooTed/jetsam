@@ -1,0 +1,55 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 600 340" role="img" aria-labelledby="t d" preserveAspectRatio="xMidYMid slice">
+  <title id="t">PopBlock key art (placeholder)</title>
+  <desc id="d">Original illustration: a glowing block-puzzle board with a row popping, beside ten theme swatches, a few unlocked and the rest locked.</desc>
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#070A16"/><stop offset="1" stop-color="#140E26"/></linearGradient>
+    <filter id="g" x="-30%" y="-30%" width="160%" height="160%"><feGaussianBlur stdDeviation="3.5" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter>
+    <pattern id="cells" width="26" height="26" patternUnits="userSpaceOnUse" x="60" y="40"><rect width="26" height="26" fill="none" stroke="#1C2A4A" stroke-width="1"/></pattern>
+    <symbol id="b" viewBox="0 0 26 26"><rect x="2" y="2" width="22" height="22" rx="3"/><rect x="5" y="5" width="16" height="4" rx="1" fill="#fff" opacity=".35"/></symbol>
+    <symbol id="lock" viewBox="0 0 20 20"><rect x="4" y="9" width="12" height="9" rx="1.5" fill="#8A9BB4"/><path d="M7 9V6a3 3 0 0 1 6 0v3" fill="none" stroke="#8A9BB4" stroke-width="2"/></symbol>
+  </defs>
+  <rect width="600" height="340" fill="url(#bg)"/>
+  <!-- board 8x10 -->
+  <rect x="58" y="38" width="212" height="264" rx="6" fill="#05070D" stroke="#3FA9FF" stroke-width="2"/>
+  <rect x="60" y="40" width="208" height="260" fill="url(#cells)"/>
+  <g filter="url(#g)">
+    <!-- stacked pieces -->
+    <g fill="#3FA9FF"><use href="#b" x="60" y="274" width="26" height="26"/><use href="#b" x="86" y="274" width="26" height="26"/><use href="#b" x="86" y="248" width="26" height="26"/><use href="#b" x="60" y="248" width="26" height="26"/></g>
+    <g fill="#FFB347"><use href="#b" x="112" y="274" width="26" height="26"/><use href="#b" x="138" y="274" width="26" height="26"/><use href="#b" x="164" y="274" width="26" height="26"/><use href="#b" x="164" y="248" width="26" height="26"/></g>
+    <g fill="#FF5FA2"><use href="#b" x="190" y="274" width="26" height="26"/><use href="#b" x="216" y="274" width="26" height="26"/><use href="#b" x="242" y="274" width="26" height="26"/><use href="#b" x="242" y="248" width="26" height="26"/><use href="#b" x="242" y="222" width="26" height="26"/></g>
+    <g fill="#7DF9FF"><use href="#b" x="112" y="248" width="26" height="26"/><use href="#b" x="138" y="248" width="26" height="26"/><use href="#b" x="138" y="222" width="26" height="26"/></g>
+    <g fill="#9B7BFF"><use href="#b" x="60" y="222" width="26" height="26"/><use href="#b" x="60" y="196" width="26" height="26"/><use href="#b" x="86" y="222" width="26" height="26"/></g>
+    <!-- falling piece -->
+    <g fill="#8CFF9E"><use href="#b" x="164" y="92" width="26" height="26"/><use href="#b" x="190" y="92" width="26" height="26"/><use href="#b" x="190" y="66" width="26" height="26"/><use href="#b" x="216" y="66" width="26" height="26"/></g>
+  </g>
+  <!-- popping row flash -->
+  <rect x="60" y="248" width="208" height="26" fill="#FFFFFF" opacity=".12"/>
+  <g stroke="#FFE2B0" stroke-width="2" filter="url(#g)" opacity=".9">
+    <path d="M270 261H296M276 244L294 232M276 278L294 290"/>
+  </g>
+  <g fill="#FFE2B0" filter="url(#g)"><circle cx="304" cy="261" r="3"/><circle cx="300" cy="228" r="2"/><circle cx="300" cy="294" r="2"/></g>
+  <!-- ten theme swatches -->
+  <g transform="translate(336 70)">
+    <rect x="-14" y="-18" width="236" height="210" rx="8" fill="#0A0F1E" stroke="#24365C"/>
+    <g>
+      <rect x="0" y="0" width="34" height="34" rx="5" fill="#3FA9FF"/>
+      <rect x="42" y="0" width="34" height="34" rx="5" fill="#FFB347"/>
+      <rect x="84" y="0" width="34" height="34" rx="5" fill="#FF5FA2"/>
+      <rect x="126" y="0" width="34" height="34" rx="5" fill="#131B30" stroke="#2A3A5E"/><use href="#lock" x="133" y="7" width="20" height="20"/>
+      <rect x="168" y="0" width="34" height="34" rx="5" fill="#131B30" stroke="#2A3A5E"/><use href="#lock" x="175" y="7" width="20" height="20"/>
+      <rect x="0" y="44" width="34" height="34" rx="5" fill="#131B30" stroke="#2A3A5E"/><use href="#lock" x="7" y="51" width="20" height="20"/>
+      <rect x="42" y="44" width="34" height="34" rx="5" fill="#131B30" stroke="#2A3A5E"/><use href="#lock" x="49" y="51" width="20" height="20"/>
+      <rect x="84" y="44" width="34" height="34" rx="5" fill="#131B30" stroke="#2A3A5E"/><use href="#lock" x="91" y="51" width="20" height="20"/>
+      <rect x="126" y="44" width="34" height="34" rx="5" fill="#131B30" stroke="#2A3A5E"/><use href="#lock" x="133" y="51" width="20" height="20"/>
+      <rect x="168" y="44" width="34" height="34" rx="5" fill="#131B30" stroke="#2A3A5E"/><use href="#lock" x="175" y="51" width="20" height="20"/>
+    </g>
+    <rect x="-2" y="-2" width="38" height="38" rx="6" fill="none" stroke="#7DF9FF" stroke-width="2" filter="url(#g)"/>
+    <!-- mini preview of active theme -->
+    <g transform="translate(0 100)">
+      <rect width="202" height="70" rx="5" fill="#05070D" stroke="#24365C"/>
+      <g fill="#3FA9FF" opacity=".9"><rect x="12" y="40" width="18" height="18" rx="3"/><rect x="32" y="40" width="18" height="18" rx="3"/><rect x="32" y="20" width="18" height="18" rx="3"/></g>
+      <g fill="#7DF9FF" opacity=".9"><rect x="52" y="40" width="18" height="18" rx="3"/><rect x="72" y="40" width="18" height="18" rx="3"/></g>
+      <rect x="100" y="22" width="88" height="5" rx="2" fill="#24365C"/><rect x="100" y="34" width="60" height="5" rx="2" fill="#24365C"/><rect x="100" y="46" width="74" height="5" rx="2" fill="#24365C"/>
+    </g>
+  </g>
+</svg>

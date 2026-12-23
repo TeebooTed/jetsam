@@ -1,0 +1,84 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Steelmerc — suit showroom</title>
+    <style>
+      html,
+      body {
+        margin: 0;
+        height: 100%;
+        overflow: hidden;
+        background: #0b0d10;
+        font-family: ui-monospace, Consolas, monospace;
+        color: #cfd6dc;
+      }
+      canvas {
+        display: block;
+      }
+      #ui {
+        position: fixed;
+        left: 16px;
+        top: 14px;
+        display: flex;
+        gap: 10px;
+        align-items: center;
+        font-size: 12px;
+      }
+      #ui button,
+      #ui label {
+        background: rgba(20, 24, 30, 0.85);
+        border: 1px solid #39424d;
+        color: #cfd6dc;
+        padding: 5px 10px;
+        font: inherit;
+        cursor: pointer;
+      }
+      #ui button.on {
+        border-color: #3aa6ff;
+        color: #fff;
+      }
+      .tag {
+        position: fixed;
+        transform: translateX(-50%);
+        text-align: center;
+        pointer-events: none;
+        text-shadow: 0 1px 3px #000;
+      }
+      .tag b {
+        display: block;
+        font:
+          700 26px Impact,
+          "Arial Narrow",
+          sans-serif;
+        letter-spacing: 0.04em;
+        color: #fff;
+      }
+      .tag span {
+        font-size: 12px;
+        letter-spacing: 0.12em;
+        opacity: 0.75;
+      }
+      #stats {
+        position: fixed;
+        right: 12px;
+        top: 10px;
+        font-size: 11px;
+        opacity: 0.6;
+      }
+    </style>
+    <script type="module" crossorigin src="/assets/suits-IYHX11Ox.js"></script>
+    <link rel="modulepreload" crossorigin href="/assets/mechView-DTZ9ynvl.js">
+  </head>
+  <body>
+    <div id="ui">
+      <button id="walk">Walk</button>
+      <button id="twist">Twist</button>
+      <button id="fire">Spin rotary</button>
+      <label>Heat <input id="heat" type="range" min="0" max="130" value="0" /></label>
+      <button id="damage">Damage test</button>
+    </div>
+    <div id="stats"></div>
+  </body>
+</html>

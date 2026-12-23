@@ -1,0 +1,32 @@
+{
+  "@context": {
+    "@version": 1.1,
+    "@protected": true,
+    "jetsam": "https://jetsam.world/ns#",
+    "schema": "https://schema.org/",
+    "xsd": "http://www.w3.org/2001/XMLSchema#",
+
+    "Player": "jetsam:Player",
+    "Avatar": "jetsam:Avatar",
+    "Achievement": "jetsam:Achievement",
+    "GameState": "jetsam:GameState",
+    "Entitlement": "jetsam:Entitlement",
+
+    "webId": { "@id": "jetsam:webId", "@type": "@id" },
+    "activeAvatar": { "@id": "jetsam:activeAvatar", "@type": "@id" },
+    "locale": { "@id": "jetsam:locale" },
+    "reducedMotion": { "@id": "jetsam:reducedMotion", "@type": "xsd:boolean" },
+    "ageAffirmed": { "@id": "jetsam:ageAffirmed" },
+
+    "issuer": { "@id": "jetsam:issuer", "@type": "@id" },
+    "subject": { "@id": "jetsam:subject", "@type": "@id" },
+    "code": { "@id": "jetsam:code" },
+    "earnedAt": { "@id": "jetsam:earnedAt", "@type": "xsd:dateTime" },
+
+    "schemaVersion": { "@id": "jetsam:schemaVersion", "@type": "xsd:integer" },
+    "seq": { "@id": "jetsam:seq", "@type": "xsd:integer" },
+    "savedAt": { "@id": "jetsam:savedAt", "@type": "xsd:dateTime" },
+    "payload": { "@id": "jetsam:payload", "@type": "@json" },
+    "sealed": { "@id": "jetsam:sealed", "@type": "@json" }
+  }
+}

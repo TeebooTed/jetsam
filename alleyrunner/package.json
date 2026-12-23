@@ -1,0 +1,28 @@
+{
+  "name": "alleyrunner",
+  "private": true,
+  "license": "Apache-2.0",
+  "author": "nDessk",
+  "version": "0.1.0",
+  "type": "module",
+  "packageManager": "pnpm@10.28.0",
+  "scripts": {
+    "dev": "pnpm --parallel --filter @alleyrunner/client --filter @alleyrunner/server --filter @alleyrunner/leaderboard dev",
+    "test": "pnpm -r test",
+    "lint": "eslint . && prettier --check .",
+    "format": "prettier --write .",
+    "build": "pnpm -r build",
+    "pod": "node scripts/pod.mjs",
+    "pod:seed": "node scripts/seed-pods.mjs",
+    "keys:dev": "node packages/jetsam/scripts/dev-keys.mjs"
+  },
+  "devDependencies": {
+    "@eslint/js": "^9.17.0",
+    "eslint": "^9.17.0",
+    "prettier": "^3.4.2",
+    "typescript": "^5.7.2",
+    "typescript-eslint": "^8.18.0",
+    "@solid/community-server": "^7.3.0",
+    "tsx": "^4.19.2"
+  }
+}

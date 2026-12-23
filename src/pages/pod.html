@@ -1,0 +1,29 @@
+<section class="pod page podpage">
+  <div class="wrap">
+    <header class="sec-head">
+      <h2>Your pod</h2>
+      <p class="sec-head__sub">Games save in this browser on their own. Connect a Solid pod and the same saves follow you to any device and any Jetsam port.</p>
+    </header>
+    <p class="notice" id="pod-message" role="status"></p>
+    <form class="panel" id="pod-connect" hidden>
+      <label for="pod-address">Your WebID, or your pod provider's address</label>
+      <div class="field"><input id="pod-address" name="address" type="text" inputmode="url" placeholder="https://you.example/profile/card#me" autocapitalize="off" spellcheck="false"><button class="btn btn--primary btn--sm">Connect</button></div>
+      <div class="row__do" id="pod-providers"></div>
+      <p class="hint">You'll sign in on your pod's own page. This port never sees your password. <a href="/solid/">What's a pod?</a></p>
+      <p class="hint" id="pod-first" hidden><strong>No pod yet?</strong> Press the button for where you want it to live, then <strong>Sign up</strong>.</p>
+      <p class="hint" id="pod-none" hidden><strong>No pod yet?</strong> <a href="/solid/">Host your own, or use a provider</a>, then type its address above.</p>
+    </form>
+    <div class="panel" id="pod-insecure" hidden>
+      <h4>Pods need a secure address</h4>
+      <p>Browsers only allow pod sign-in over https or on localhost, and this port was opened over plain http. Games still save in this browser. The port's owner can fix it by <a href="/help/">putting the port behind https</a>.</p>
+    </div>
+    <div class="panel" id="pod-connected" hidden>
+      <h4>Connected as <a id="pod-webid" rel="noreferrer"></a></h4>
+      <p class="hint">Saves are in <code id="pod-folder"></code></p>
+      <div class="row__do"><button class="btn btn--ghost btn--sm" id="pod-disconnect" type="button">Disconnect</button></div>
+    </div>
+    <h3>Your saves</h3>
+    <p class="hint" id="pod-empty" hidden>No games here use browser saves yet. Steelmerc, PopBlock and AlleyRunner have their own pod login inside the game, because their servers sign every save.</p>
+    <div class="rows" id="pod-saves"></div>
+  </div>
+</section>

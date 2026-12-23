@@ -1,0 +1,9 @@
+{
+  "note": "Each bay is one line. \"open\" games ship in src/catalog and can be added; \"soon\" ones are shown but can't be added yet. Bay 04 is the sealed switch: keep status \"sealed\" until nDessk announces the next game, then set status to \"open\" and fill name, color and href. Run node scripts/build.mjs.",
+  "games": [
+    { "id": "steelmerc", "bay": "01", "name": "Steelmerc", "status": "open", "color": "#FFB347", "href": "/games/steelmerc/" },
+    { "id": "popblock", "bay": "02", "name": "PopBlock", "status": "open", "color": "#FF5FA2", "href": "/games/popblock/" },
+    { "id": "alleyrunner", "bay": "03", "name": "AlleyRunner", "status": "open", "color": "#7DF9FF", "href": "/games/alleyrunner/" },
+    { "id": "bay-04", "bay": "04", "name": "Sealed", "status": "sealed", "color": "#FF6B4A", "href": "/coming-soon/" }
+  ]
+}

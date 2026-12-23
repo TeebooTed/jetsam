@@ -1,0 +1,20 @@
+{
+  "@context": {
+    "@version": 1.1,
+    "@protected": true,
+    "popblock": "https://popblock.jetsam.world/ns#",
+    "xsd": "http://www.w3.org/2001/XMLSchema#",
+
+    "RankedResult": "popblock:RankedResult",
+
+    "mode": { "@id": "popblock:mode" },
+    "period": { "@id": "popblock:period" },
+    "seed": { "@id": "popblock:seed", "@type": "xsd:integer" },
+    "score": { "@id": "popblock:score", "@type": "xsd:integer" },
+    "splits": { "@id": "popblock:splits", "@type": "@json" },
+    "finishedAt": { "@id": "popblock:finishedAt", "@type": "xsd:dateTime" },
+    "displayName": { "@id": "popblock:displayName" },
+    "portable": { "@id": "popblock:portable", "@type": "xsd:boolean" },
+    "cosmeticKind": { "@id": "popblock:cosmeticKind" }
+  }
+}

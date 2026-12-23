@@ -1,0 +1,49 @@
+{
+  "games": [
+    {
+      "id": "steelmerc",
+      "bay": "01",
+      "name": "Steelmerc",
+      "kind": "Mech combat",
+      "color": "#FFB347",
+      "text": "Suit up as a hired gun and fight it out against computer pilots.",
+      "note": "Mouse and keyboard. Solo matches don't save progress yet.",
+      "saves": false,
+      "window": [
+        1280,
+        800
+      ],
+      "commit": "6415120"
+    },
+    {
+      "id": "popblock",
+      "bay": "02",
+      "name": "PopBlock",
+      "kind": "Block puzzle",
+      "color": "#FF5FA2",
+      "text": "Drop, fit, pop. A block puzzle with themes to unlock as you play.",
+      "note": "Progress is saved on this computer.",
+      "saves": true,
+      "window": [
+        560,
+        900
+      ],
+      "commit": "fc8bb9e"
+    },
+    {
+      "id": "alleyrunner",
+      "bay": "03",
+      "name": "AlleyRunner",
+      "kind": "Endless runner",
+      "color": "#7DF9FF",
+      "text": "An endless run through city alleys. How far can you get?",
+      "note": "Progress is saved on this computer.",
+      "saves": true,
+      "window": [
+        560,
+        900
+      ],
+      "commit": "521476d"
+    }
+  ]
+}

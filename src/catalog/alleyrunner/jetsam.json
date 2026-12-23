@@ -1,0 +1,13 @@
+{
+  "jetsam": 1,
+  "id": "alleyrunner",
+  "name": "AlleyRunner",
+  "version": "0.1.0",
+  "summary": "Run, jump and strike through the harbor's back alleys at night.",
+  "genre": "Endless runner",
+  "features": ["Endless", "Daily Alley", "Outfits", "Strike styles"],
+  "color": "#7DF9FF",
+  "art": "art.svg",
+  "entry": "index.html",
+  "service": "alleyrunner"
+}

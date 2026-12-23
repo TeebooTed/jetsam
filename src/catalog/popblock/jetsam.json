@@ -1,0 +1,13 @@
+{
+  "jetsam": 1,
+  "id": "popblock",
+  "name": "PopBlock",
+  "version": "0.1.0",
+  "summary": "Drop blocks, clear lines and chain combos against the clock.",
+  "genre": "Block puzzle",
+  "features": ["Classic", "Daily Dash", "Weekly Gauntlet", "10 looks"],
+  "color": "#FF5FA2",
+  "art": "art.svg",
+  "entry": "index.html",
+  "service": "popblock"
+}

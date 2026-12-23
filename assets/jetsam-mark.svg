@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" role="img" aria-labelledby="t">
+  <title id="t">Jetsam mark</title>
+  <!-- a sealed cartridge floating on a horizon line: jetsam = cargo cast overboard, recovered -->
+  <g fill="none" stroke-linejoin="miter">
+    <path d="M18 8H46L52 14V40H12V14Z" stroke="#7DF9FF" stroke-width="3.5"/>
+    <path d="M22 16H42V28H22Z" stroke="#3FA9FF" stroke-width="2.5"/>
+    <path d="M26 40V46M32 40V46M38 40V46" stroke="#7DF9FF" stroke-width="2.5"/>
+    <path d="M4 54H60" stroke="#FFB347" stroke-width="3"/>
+    <path d="M14 60H50" stroke="#FFB347" stroke-width="1.5" opacity=".55"/>
+  </g>
+</svg>

@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 300 80">
+  <!-- reference sheet of the three pod icons used inline in index.html -->
+  <g fill="none" stroke="#7DF9FF" stroke-width="3" stroke-linejoin="round">
+    <g transform="translate(10 10)"><path d="M30 2L56 17V47L30 62L4 47V17Z"/><path d="M18 30H42M18 40H34" stroke="#FFB347"/></g>
+    <g transform="translate(120 10)"><rect x="10" y="26" width="40" height="32" rx="3"/><path d="M18 26V16a12 12 0 0 1 24 0v10"/><circle cx="30" cy="42" r="4" fill="#FFB347" stroke="none"/></g>
+    <g transform="translate(220 10)"><path d="M6 34H50M38 22L50 34L38 46"/><path d="M14 10H54V58H14" opacity=".5"/></g>
+  </g>
+</svg>

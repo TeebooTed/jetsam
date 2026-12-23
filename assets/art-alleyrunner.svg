@@ -1,0 +1,56 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 600 340" role="img" aria-labelledby="t d" preserveAspectRatio="xMidYMid slice">
+  <title id="t">AlleyRunner key art (placeholder)</title>
+  <desc id="d">Original illustration: a runner seen from behind, mid-jump in the centre of three neon lanes, racing down a rain-dark city alley.</desc>
+  <defs>
+    <linearGradient id="sky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#05070D"/><stop offset="1" stop-color="#1B2550"/></linearGradient>
+    <linearGradient id="floor" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#0B1430"/><stop offset="1" stop-color="#04060C"/></linearGradient>
+    <linearGradient id="wl" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#05070D"/><stop offset="1" stop-color="#121A30"/></linearGradient>
+    <linearGradient id="wr" x1="1" y1="0" x2="0" y2="0"><stop offset="0" stop-color="#05070D"/><stop offset="1" stop-color="#121A30"/></linearGradient>
+    <radialGradient id="end" cx="300" cy="150" r="90" gradientUnits="userSpaceOnUse"><stop offset="0" stop-color="#FFB347" stop-opacity=".85"/><stop offset="1" stop-color="#FFB347" stop-opacity="0"/></radialGradient>
+    <filter id="g" x="-30%" y="-30%" width="160%" height="160%"><feGaussianBlur stdDeviation="3" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter>
+  </defs>
+  <rect width="600" height="340" fill="url(#sky)"/>
+  <circle cx="300" cy="150" r="90" fill="url(#end)"/>
+  <!-- floor + lanes -->
+  <path d="M230 150H370L640 340H-40Z" fill="url(#floor)"/>
+  <g stroke="#3FA9FF" stroke-width="2" filter="url(#g)">
+    <path d="M276 150L130 340M324 150L470 340"/>
+  </g>
+  <g stroke="#7DF9FF" stroke-width="1" opacity=".35"><path d="M252 162H348M236 182H364M210 214H390M168 268H432"/></g>
+  <!-- walls -->
+  <path d="M0 0H230V150L0 340Z" fill="url(#wl)"/>
+  <path d="M600 0H370V150L600 340Z" fill="url(#wr)"/>
+  <!-- left windows -->
+  <g fill="#FFB347" opacity=".75"><path d="M40 60L80 66V96L40 94Z"/><path d="M150 96L176 102V122L150 122Z" opacity=".6"/><path d="M40 150L80 150V176L40 182Z" opacity=".5"/></g>
+  <g fill="#3FA9FF" opacity=".55"><path d="M100 76L130 82V108L100 104Z"/><path d="M196 112L212 116V130L196 130Z"/></g>
+  <!-- fire escape -->
+  <g stroke="#2A3A5E" stroke-width="2" fill="none"><path d="M90 130L170 132M90 150L170 148M90 130V150M130 131V149M170 132V148"/><path d="M96 150L160 200"/></g>
+  <!-- right vertical neon sign (glyph shapes, no words) -->
+  <g filter="url(#g)">
+    <rect x="460" y="40" width="26" height="120" rx="3" fill="#0A0F1E" stroke="#FF5FA2" stroke-width="2"/>
+    <g fill="#FF5FA2"><rect x="467" y="52" width="12" height="4"/><rect x="467" y="64" width="6" height="12"/><rect x="467" y="84" width="12" height="4"/><rect x="473" y="96" width="6" height="16"/><rect x="467" y="120" width="12" height="4"/><rect x="467" y="132" width="12" height="16"/></g>
+  </g>
+  <g fill="#7DF9FF" opacity=".5"><path d="M400 100L430 92V116L400 120Z"/><path d="M520 70L560 60V94L520 100Z" fill="#FFB347" opacity=".7"/></g>
+  <!-- pipes / cables -->
+  <path d="M230 30C300 50 330 44 370 28" stroke="#1E2C4A" stroke-width="2" fill="none"/>
+  <path d="M230 60C300 78 330 70 370 56" stroke="#1E2C4A" stroke-width="1.5" fill="none"/>
+  <!-- obstacles: low barrier left lane (jump), overhead bar right lane (slide) -->
+  <g filter="url(#g)">
+    <path d="M196 214H252L250 228H192Z" fill="#0A0F1E" stroke="#FFB347" stroke-width="2"/>
+    <path d="M354 192H400" stroke="#FF5FA2" stroke-width="3"/>
+  </g>
+  <path d="M356 192V214M398 192V214" stroke="#2A3A5E" stroke-width="2"/>
+  <!-- runner, from behind, mid-jump in centre lane -->
+  <ellipse cx="300" cy="318" rx="34" ry="5" fill="#000" opacity=".55"/>
+  <g fill="#05070D" stroke="#7DF9FF" stroke-width="1.8" stroke-linejoin="round" filter="url(#g)">
+    <circle cx="300" cy="206" r="13"/>
+    <path d="M286 222H314L318 262H282Z"/>
+    <path d="M286 226L262 248L268 254L290 236Z"/>
+    <path d="M314 226L336 214L340 220L316 238Z"/>
+    <path d="M284 262L272 290L280 294L296 266Z"/>
+    <path d="M304 262L326 280L320 288L300 270Z"/>
+  </g>
+  <rect x="290" y="230" width="20" height="3" fill="#FFB347"/>
+  <!-- rain streaks -->
+  <g stroke="#7DA2C9" stroke-width="1" opacity=".25"><path d="M60 10L52 40M140 20L132 50M420 14L412 44M540 120L532 150M250 70L244 92M500 220L492 250M90 230L82 260"/></g>
+</svg>
