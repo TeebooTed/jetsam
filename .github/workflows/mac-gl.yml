@@ -1,0 +1,49 @@
+# Temporary: finds which drawing mode works on GitHub's Intel Macs. Removed before merging.
+name: Mac drawing check
+on:
+  push:
+    paths: [".github/workflows/mac-gl.yml"]
+permissions:
+  contents: read
+jobs:
+  arm:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [macos-latest, macos-15]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 2
+    steps:
+      - run: uname -a
+  intel:
+    runs-on: macos-26-intel
+    timeout-minutes: 12
+    steps:
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: |
+          mkdir t && cd t && npm init -y >/dev/null && npm i electron@45.8.2 >/dev/null 2>&1
+          system_profiler SPDisplaysDataType | head -30
+          cat > m.js <<'J'
+          const { app, BrowserWindow } = require("electron");
+          setTimeout(() => { console.log("RESULT timeout"); app.exit(1); }, 25000);
+          app.on("child-process-gone", (e, d) => console.log("GONE", JSON.stringify(d)));
+          app.whenReady().then(async () => {
+            const w = new BrowserWindow({ width: 400, height: 300 });
+            await w.loadURL("data:text/html,<p>x");
+            const r = await w.webContents.executeJavaScript(`(()=>{const c=document.createElement("canvas");let m="";c.addEventListener("webglcontextcreationerror",e=>m=e.statusMessage);const g=c.getContext("webgl2");if(!g)return "none: "+m;const x=g.getExtension("WEBGL_debug_renderer_info");return "ok "+g.getParameter(x?x.UNMASKED_RENDERER_WEBGL:g.VERSION)})()`);
+            console.log("RESULT", r, JSON.stringify(app.getGPUFeatureStatus()));
+            app.exit(0);
+          });
+          J
+          try() { echo "=== $*"; npx electron m.js --enable-logging=stderr "$@" 2>&1 | grep -vE 'Fontconfig|DevTools' | cut -c1-600 | tail -12 || true; }
+          try
+          try --ignore-gpu-blocklist
+          try --use-gl=angle --use-angle=swiftshader --enable-unsafe-swiftshader
+          try --use-gl=angle --use-angle=swiftshader-webgl --enable-unsafe-swiftshader
+          try --use-gl=angle --use-angle=swiftshader --enable-unsafe-swiftshader --ignore-gpu-blocklist
+          try --use-gl=angle --use-angle=swiftshader --enable-unsafe-swiftshader --disable-gpu-sandbox
+          try --use-gl=angle --use-angle=swiftshader --enable-unsafe-swiftshader --in-process-gpu
+          try --use-gl=angle --use-angle=gl --ignore-gpu-blocklist
+          try --use-gl=angle --use-angle=metal --ignore-gpu-blocklist
