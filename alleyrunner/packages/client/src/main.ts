@@ -8,7 +8,11 @@ import {
   applyRun,
   equip,
   newRun,
-  runnerHeight,
+  supportAt,
+  KNOCKBACK,
+  LANES,
+  LANE_WIDTH,
+  STUMBLE_S,
   step,
   type InputRecord,
   type Run,
@@ -42,6 +46,7 @@ import { loadSave, storeSave } from "./save";
 import { openShop, LOCAL_SHOP, type ShopOps } from "./shop";
 import { Hud } from "./hud";
 import { ObstacleViews } from "./obstacles";
+import { DECK_Y, J } from "./motion";
 import { RUNNERS, buildRunner, type RunnerId } from "./runner";
 
 /**
@@ -148,7 +153,7 @@ const board = new THREE.Group();
     new THREE.BoxGeometry(0.45, 0.06, 1.1),
     new THREE.MeshStandardMaterial({ color: 0xe0302a, roughness: 0.5 }),
   );
-  deck.position.y = 0.09;
+  deck.position.y = DECK_Y - 0.03;
   board.add(deck);
   for (const z of [-0.36, 0.36])
     for (const x of [-0.16, 0.16]) {
@@ -202,6 +207,15 @@ let time = 0;
 
 /** The runner's state one tick ago, for smoothing between ticks. */
 let prev = { x: 0, y: 0, z: 0 };
+/**
+ * Where the runner is drawn sideways. The simulation moves lanes at one flat speed; the drawn
+ * runner gathers speed and slows into the new lane, a few hundredths of a second behind.
+ */
+const drawn = { x: 0, v: 0, z: 0 };
+/** How quickly the drawn runner closes on the simulation's (critically damped), 1/s. */
+const FOLLOW = 48;
+/** Time until a slide throws up its next puff of dust, s. */
+let dustT = 0;
 /** The camera's smoothed sense of the runner's level. */
 let camLevel = 0;
 
@@ -249,6 +263,7 @@ function begin(seed: number, upgrades: Run["upgrades"]): void {
   inputs = [];
   acc = 0;
   prev = { x: 0, y: 0, z: 0 };
+  Object.assign(drawn, { x: 0, v: 0, z: 0 });
   playing = true;
   controls.take();
 }
@@ -272,7 +287,9 @@ function onEvents(ev: RunEvent[]): void {
         // Strike lands: a comic star burst at the point of contact, a brief freeze-frame, a bonk.
         const en = e.enemy;
         const h = en.kind === "rat" ? 0.5 : 1.3;
-        fx.burst(new THREE.Vector3(worldX(en.x), en.base + h, en.z - 0.3), rm());
+        // (Where the blow landed: a knocked enemy is seen staggering back from there.)
+        const from = e.type === "struck" && en.kind !== "rat" ? KNOCKBACK : 0;
+        fx.burst(new THREE.Vector3(worldX(en.x), en.base + h, en.z - from - 0.3), rm());
         sfx.strike(save.equipped.style, r.combo);
         if (!rm()) freezeT = 0.05;
         buzz(15);
@@ -308,12 +325,15 @@ function onEvents(ev: RunEvent[]): void {
         break;
       case "land":
         sfx.land();
+        fx.puff(new THREE.Vector3(worldX(r.x), r.y + 0.08, run.z), 5, 1.6, run.speed * 0.5);
         break;
       case "slide":
         sfx.slide();
         break;
       case "bump":
         sfx.bump();
+        // Shoulders into the side and is pushed back.
+        drawn.v += Math.sign(e.lane - r.lane) * 9;
         buzz(10);
         break;
       case "climb":
@@ -471,38 +491,83 @@ renderer.setAnimationLoop(() => {
   // Smooth between the last two ticks.
   const k = playing ? acc / DT : 1;
   const r = run.runner;
-  const x = prev.x + (r.x - prev.x) * k;
+  const simX = prev.x + (r.x - prev.x) * k;
   const y = prev.y + (r.y - prev.y) * k;
   const z = prev.z + (run.z - prev.z) * k;
 
+  {
+    // Critically damped, solved exactly, so it's the same at any frame rate.
+    const off = drawn.x - simX;
+    const c = drawn.v + FOLLOW * off;
+    const fade = Math.exp(-FOLLOW * frame);
+    drawn.x = simX + (off + c * frame) * fade;
+    drawn.v = (drawn.v - FOLLOW * c * frame) * fade;
+  }
+  const x = drawn.x;
+  const dist = Math.max(0, z - drawn.z);
+  drawn.z = z;
+  const lane = Math.max(0, Math.min(LANES - 1, Math.round(x / LANE_WIDTH + (LANES - 1) / 2)));
+  /** The surface under the runner (the street, a top, a plank). */
+  const floor = r.grounded ? y : supportAt(run.track.platforms, lane, z, y);
+  const slope =
+    playing && r.grounded && run.z > prev.z ? (r.y - prev.y) / Math.max(0.05, run.z - prev.z) : 0;
+  const sliding = r.slideT > 0;
+  const riding = playing && run.power.skate > 0;
+  const falling = tripped > 0;
+
   runner.root.position.set(worldX(x), y, z);
   runner.pose({
-    time,
+    dt: frame,
+    mode: falling
+      ? "air"
+      : !playing
+        ? "idle"
+        : riding
+          ? "ride"
+          : !r.grounded
+            ? "air"
+            : sliding
+              ? "slide"
+              : "move",
     speed: playing ? run.speed : 0,
-    airborne: !r.grounded,
-    vy: r.vy,
-    sliding: r.slideT > 0,
-    stumble: r.stumbleT > 0 ? r.stumbleT / 0.5 : 0,
-    lean: Math.max(-1, Math.min(1, (r.x - (r.lane - 1) * 2.4) / -1.2)),
+    dist,
+    side: -drawn.v,
+    vy: falling ? -5 : r.grounded ? 0 : r.vy,
+    slope,
+    crouch: sliding,
+    stumble: playing ? r.stumbleT / STUMBLE_S : 0,
     strike:
       run.tick - r.lastStrikeTick < TICK_HZ * 0.3
         ? { combo: r.combo, age: (run.tick - r.lastStrikeTick + k) / TICK_HZ }
         : null,
   });
+  if (playing && runner.motion.footfall && !riding) sfx.step();
+  // A slide scrapes up dust as it goes.
+  if (playing && sliding && r.grounded && !riding) {
+    dustT -= frame;
+    if (dustT <= 0) {
+      dustT = 0.05;
+      fx.puff(new THREE.Vector3(worldX(x), y + 0.08, z + 0.6), 1, 0.7, run.speed * 0.35);
+    }
+  }
   // Flicker while safe after a hit.
   runner.root.visible = !(r.invulnerableT > 0 && Math.floor(time * 12) % 2 === 0) || run.over;
-  // Out of hearts: the runner pitches forward into the bags.
-  if (tripped > 0) {
+  // Out of hearts: the runner's own speed carries them on over their feet and into the bags,
+  // toppling faster and faster, then one small bounce on top.
+  if (falling) {
     tripped += frame;
-    const k = Math.min(1, tripped / 0.5);
-    runner.root.rotation.x = k * 1.35;
-    runner.root.position.z += k * 0.9;
-    runner.root.position.y += Math.sin(k * Math.PI) * 0.3;
+    const fall = Math.min(1, tripped / 0.5);
+    const rest = Math.max(0, tripped - 0.5);
+    runner.root.rotation.x = fall * fall * 1.5;
+    runner.root.position.z += 0.9 * (1 - (1 - fall) ** 2);
+    runner.root.position.y =
+      floor + (y - floor) * (1 - fall * fall) + 1.2 * fall * (1 - fall) + 0.6 * fall * fall;
+    if (rest < 0.22) runner.root.position.y += 4 * rest * (0.22 - rest) * 2;
   } else runner.root.rotation.x = 0;
-  blob.position.set(worldX(x), (r.grounded ? y : 0) + 0.015, z);
+  blob.position.set(worldX(x), floor + 0.015, z);
   key.position.set(worldX(x), y + 2.4, z - 2.2);
   setRunnerLight(worldX(x), y + 2.4, z - 1.2, 1.3);
-  blob.scale.setScalar(Math.max(0.4, 1 - y * 0.3));
+  blob.scale.setScalar(Math.max(0.4, 1 - (y - floor) * 0.3));
 
   // Camera: behind and a little above, easing sideways after the runner, rising with jumps.
   const camX = worldX(x) * 0.7;
@@ -512,6 +577,8 @@ renderer.setAnimationLoop(() => {
     ((r.grounded ? y : Math.min(camLevel, y) + Math.max(0, y - camLevel) * 0.3) - camLevel) *
     Math.min(1, frame * 5);
   camera.position.y = 3.1 + camLevel + (y - camLevel) * 0.35 + (r.slideT > 0 ? -0.3 : 0);
+  // It dips a little with a heavy landing (off with reduced motion).
+  if (!rm()) camera.position.y -= runner.motion.sink * 0.5;
   camera.position.z = z - 6.3;
   // A short camera shake on a hit (off with reduced motion).
   if (shakeT > 0) {
@@ -538,10 +605,14 @@ renderer.setAnimationLoop(() => {
     whistle: 8 * (1 + 0.25 * run.upgrades.whistle),
   });
   board.visible = run.power.skate > 0 && !run.over;
-  board.position.set(worldX(x), (r.grounded ? y : y - 0.05) - 0.12, z);
-  board.rotation.z = runner.root.rotation.z;
+  board.position.set(worldX(x), y, z);
+  // The board tips, turns and noses up with its rider.
+  board.rotation.set(
+    r.grounded ? -Math.atan(slope) : -Math.max(-0.12, Math.min(0.12, r.vy * 0.02)),
+    Math.atan2(-drawn.v, run.speed) * 0.5,
+    runner.motion.pose[J.bodyRoll]! * 0.6,
+  );
   hud.update(run.hearts, run.z, run.score, run.multiplier);
-  void runnerHeight;
   renderer.render(scene, camera);
 });
 

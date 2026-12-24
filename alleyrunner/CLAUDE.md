@@ -15,7 +15,7 @@ Jetsam platform rules: `../steelmerc/docs/jetsam-platform.md` (spec v0.1). PopBl
 
 ## Current milestone
 
-**All seven steps are built**, plus a graphics pass (cel-shaded, outlined characters: `packages/client/src/toon.ts`; the lineup page `lineup.html` shows the models) and a phone pass (the alley as merged chunks from one compressed atlas, lit in its own shader: `scenery.ts`, `atlas.ts`). Next is play-testing on real phones and the owner's open questions. See `docs/milestones.md` and `docs/open-questions.md`.
+**All seven steps are built**, plus a graphics pass (cel-shaded, outlined characters: `packages/client/src/toon.ts`; the lineup page `lineup.html` shows the models) and a phone pass (the alley as merged chunks from one compressed atlas, lit in its own shader: `scenery.ts`, `atlas.ts`) and a motion pass (`motion.ts`: every pose the people take; look only, never the simulation). Next is play-testing on real phones and the owner's open questions. See `docs/milestones.md` and `docs/open-questions.md`.
 
 ## Stack
 

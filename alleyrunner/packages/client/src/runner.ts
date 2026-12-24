@@ -2,6 +2,7 @@
 // SPDX-License-Identifier: Apache-2.0
 
 import * as THREE from "three";
+import { J, Motion, RIG, type MotionInput } from "./motion";
 import { Kit, at, ball, lathe, limb, rbox, ring, shade, toonWith, tube, type V3 } from "./toon";
 
 /**
@@ -89,22 +90,10 @@ function ribTexture(): THREE.Texture {
 
 export interface RunnerModel {
   root: THREE.Group;
-  /** Pose the runner for this frame. */
-  pose(p: {
-    time: number;
-    speed: number;
-    airborne: boolean;
-    vy: number;
-    sliding: boolean;
-    stumble: number;
-    lean: number;
-    /** A strike in progress: 0 punch, 1 kick, 2 spinning kick, and its age in seconds. */
-    strike?: { combo: number; age: number } | null;
-    /** Rocked back by a strike, 1 → 0. */
-    flinch?: number;
-    /** A slower walking gait (enemies). */
-    walk?: boolean;
-  }): void;
+  /** Move the body on by one frame (how it moves: motion.ts). */
+  pose(p: MotionInput): void;
+  /** The motion behind the pose: footfalls, and how hard a landing is pressing down. */
+  motion: Motion;
 }
 
 /** Outfits bought with caps (cosmetic): colours for the top, pants and shoes. */
@@ -180,7 +169,7 @@ export function buildRunner(
 
   // --- Hips and legs ------------------------------------------------------------------------
   const hips = new THREE.Group();
-  hips.position.y = 0.98;
+  hips.position.y = RIG.stand;
   body.add(hips);
   kit.add(hips, at(ball(0.2), [0, 0.0, 0], [0, 0, 0], [1.05, 0.62, 0.74]), pants);
   if (joggers) {
@@ -240,9 +229,12 @@ export function buildRunner(
 
   const legs: THREE.Group[] = [];
   const shins: THREE.Group[] = [];
+  const feet: THREE.Group[] = [];
   for (const side of [-1, 1]) {
     const leg = new THREE.Group();
-    leg.position.set(side * 0.11, 0, 0);
+    leg.position.set(side * RIG.hipX, 0, 0);
+    // Sideways splay outside the swing, so a bent leg can step out.
+    leg.rotation.order = "ZXY";
     hips.add(leg);
     const thigh = cargo
       ? limb(0.135, 0.14, 0.52)
@@ -272,7 +264,7 @@ export function buildRunner(
       false,
     );
     const knee = new THREE.Group();
-    knee.position.y = -0.46;
+    knee.position.y = -RIG.thigh;
     leg.add(knee);
     if (cargo) {
       // Wide legs flaring over the shoe, with folds.
@@ -302,7 +294,7 @@ export function buildRunner(
 
     // Chunky sneakers.
     const foot = new THREE.Group();
-    foot.position.set(0, -0.46, 0.04);
+    foot.position.set(0, -RIG.shin, RIG.ankleZ);
     knee.add(foot);
     const shoe = look.shoe;
     kit.add(
@@ -341,6 +333,7 @@ export function buildRunner(
     }
     legs.push(leg);
     shins.push(knee);
+    feet.push(foot);
   }
 
   // --- Torso ----------------------------------------------------------------------------------
@@ -561,8 +554,8 @@ export function buildRunner(
 
   // --- Head: big and expressive, as in the drawings ------------------------------------------
   const head = new THREE.Group();
-  head.position.y = 1.79;
-  body.add(head);
+  head.position.y = 0.79;
+  chest.add(head);
   const face = mugger ? KNIT : skin;
   kit.add(head, at(ball(0.16, 18, 14), [0, 0.01, 0], [0, 0, 0], [1, 1.06, 1.02]), face);
   // Cheeks and chin (a stronger jaw for the joggers build).
@@ -785,105 +778,30 @@ export function buildRunner(
 
   kit.build();
 
+  const motion = new Motion();
   return {
     root,
-    pose({ time, speed, airborne, vy, sliding, stumble, lean, strike, flinch, walk }) {
-      // Stride frequency rises with speed.
-      const phase = time * (walk ? 6 : 5.2 + speed * 0.22);
-      const s = Math.sin(phase);
-      const c = Math.cos(phase);
-      body.rotation.set(0, 0, 0);
-      body.position.set(0, 0, 0);
-      hips.position.y = 0.98;
-      chest.rotation.set(0.18, 0, 0);
-      head.rotation.set(-0.1, 0, 0);
-      const idle = speed === 0 && !walk && !airborne && !sliding;
-      if (idle) {
-        // Standing easy: arms loose, a slow breath, a little sway.
-        const br = Math.sin(time * 2.2);
-        for (const l of legs) l.rotation.set(0, 0, 0);
-        legs[0]!.rotation.z = -0.05;
-        legs[1]!.rotation.z = 0.05;
-        for (const k of shins) k.rotation.set(0.04, 0, 0);
-        arms[0]!.rotation.set(0.05, 0, -0.14 - br * 0.02);
-        arms[1]!.rotation.set(0.05, 0, 0.14 + br * 0.02);
-        forearms[0]!.rotation.x = -0.25;
-        forearms[1]!.rotation.x = -0.25;
-        chest.rotation.set(0.03 + br * 0.015, 0, 0);
-        head.rotation.set(-0.02, Math.sin(time * 0.7) * 0.15, 0);
-        body.position.y = br * 0.004;
-      } else if (sliding) {
-        // Lean back, legs out in front, one arm trailing.
-        body.position.y = -0.35;
-        body.rotation.x = -0.9;
-        legs[0]!.rotation.set(-1.2, 0, 0);
-        legs[1]!.rotation.set(-1.05, 0, 0);
-        shins[0]!.rotation.x = 0.4;
-        shins[1]!.rotation.x = 0.1;
-        arms[0]!.rotation.set(-0.4, 0, -0.5);
-        arms[1]!.rotation.set(0.6, 0, 0.5);
-        forearms[0]!.rotation.x = -0.6;
-        forearms[1]!.rotation.x = -0.3;
-        head.rotation.x = 0.7;
-      } else if (airborne) {
-        // Tuck on the way up, reach for the ground on the way down.
-        const up = vy > 0 ? 1 : 0;
-        legs[0]!.rotation.set(-0.9 * up - 0.3, 0, 0);
-        legs[1]!.rotation.set(-0.2 * up + 0.3, 0, 0);
-        shins[0]!.rotation.x = 1.2 * up + 0.4;
-        shins[1]!.rotation.x = 0.9;
-        arms[0]!.rotation.set(0.9, 0, -0.25);
-        arms[1]!.rotation.set(-1.1, 0, 0.25);
-        forearms[0]!.rotation.x = -0.8;
-        forearms[1]!.rotation.x = -0.9;
-      } else {
-        // Run cycle: legs and arms swing opposite, knees bend on the back swing, body bobs.
-        legs[0]!.rotation.set(s * 0.85, 0, 0);
-        legs[1]!.rotation.set(-s * 0.85, 0, 0);
-        shins[0]!.rotation.x = Math.max(0, c) * 1.3 + 0.15;
-        shins[1]!.rotation.x = Math.max(0, -c) * 1.3 + 0.15;
-        arms[0]!.rotation.set(-s * 0.9, 0, -0.12);
-        arms[1]!.rotation.set(s * 0.9, 0, 0.12);
-        forearms[0]!.rotation.x = -1.2 + s * 0.2;
-        forearms[1]!.rotation.x = -1.2 - s * 0.2;
-        body.position.y = Math.abs(Math.cos(phase)) * 0.06;
-        chest.rotation.y = s * 0.12;
+    motion,
+    pose(input) {
+      motion.update(input);
+      const p = motion.pose;
+      body.position.y = p[J.rootY]!;
+      body.rotation.set(p[J.bodyPitch]!, p[J.bodyYaw]!, p[J.bodyRoll]!, "ZXY");
+      hips.position.y = p[J.hipY]!;
+      hips.rotation.set(0, p[J.hipYaw]!, p[J.hipRoll]!);
+      chest.position.y = p[J.hipY]! + 0.02;
+      chest.rotation.set(p[J.chestPitch]!, p[J.chestYaw]!, p[J.chestRoll]!);
+      head.rotation.set(p[J.headPitch]!, p[J.headYaw]!, p[J.headRoll]!);
+      for (const s of [0, 1]) {
+        const l = J.leg + s * 4;
+        legs[s]!.rotation.set(p[l]!, 0, p[l + 1]!, "ZXY");
+        shins[s]!.rotation.x = p[l + 2]!;
+        // The sole stays level when the leg steps out sideways.
+        feet[s]!.rotation.set(p[l + 3]!, 0, -p[l + 1]!, "ZXY");
+        const a = J.arm + s * 3;
+        arms[s]!.rotation.set(p[a]!, 0, (s ? 1 : -1) * p[a + 1]!, "ZXY");
+        forearms[s]!.rotation.x = p[a + 2]!;
       }
-      if (walk && !airborne && !sliding) {
-        // A swaggering walk: smaller steps, arms low.
-        legs[0]!.rotation.set(s * 0.45, 0, 0);
-        legs[1]!.rotation.set(-s * 0.45, 0, 0);
-        shins[0]!.rotation.x = Math.max(0, c) * 0.5;
-        shins[1]!.rotation.x = Math.max(0, -c) * 0.5;
-        arms[0]!.rotation.set(-s * 0.35, 0, -0.15);
-        arms[1]!.rotation.set(s * 0.35, 0, 0.15);
-        forearms[0]!.rotation.x = -0.3;
-        forearms[1]!.rotation.x = -0.3;
-        chest.rotation.set(0.05, s * 0.15, 0);
-        body.position.y = Math.abs(c) * 0.03;
-      }
-      // Strikes: punch (right arm out), kick (right leg up), spinning kick (a full turn, leg out).
-      if (strike && strike.age < 0.25) {
-        const k = strike.age / 0.25;
-        const out = Math.sin(k * Math.PI);
-        if (strike.combo === 0) {
-          arms[1]!.rotation.set(-1.6 * out, 0, 0.1);
-          forearms[1]!.rotation.x = -0.2;
-          chest.rotation.y = -0.4 * out;
-        } else if (strike.combo === 1) {
-          legs[1]!.rotation.set(-1.6 * out, 0, 0);
-          shins[1]!.rotation.x = 0.15;
-          body.rotation.x = -0.25 * out;
-        } else {
-          body.rotation.y = k * Math.PI * 2;
-          legs[1]!.rotation.set(-1.4, 0, 0.6);
-          shins[1]!.rotation.x = 0.1;
-        }
-      }
-      if (flinch) body.rotation.x -= 0.5 * flinch;
-      // Leaning into a lane change, and a wobble while stumbling.
-      body.rotation.z = -lean * 0.25 + (stumble > 0 ? Math.sin(time * 40) * 0.18 * stumble : 0);
-      if (stumble > 0) body.rotation.x += 0.35 * stumble;
     },
   };
 }

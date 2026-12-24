@@ -2,7 +2,8 @@
 // SPDX-License-Identifier: Apache-2.0
 
 import * as THREE from "three";
-import { TICK_HZ, type Enemy, type EnemyKind } from "@alleyrunner/shared";
+import { ENEMIES, TICK_HZ, type Enemy, type EnemyKind } from "@alleyrunner/shared";
+import { J, RIG } from "./motion";
 import { buildRunner, type RunnerModel } from "./runner";
 import { Kit, at, ball, rbox, ring, shade, tube, TOON, OUTLINE, type V3 } from "./toon";
 import type { Fx } from "./fx";
@@ -22,8 +23,13 @@ export const SKIN_TONES = [0xf1c8a6, 0xe0ac86, 0xc8915f, 0xa8703f, 0x8a5634, 0x6
 
 export interface RatModel {
   root: THREE.Group;
-  pose(time: number): void;
+  /** Move on by a distance covered, m: the feet keep to the ground. */
+  run(dist: number): void;
 }
+
+const SCALE = 1.25;
+/** How far a rat's foot moves either side of its resting place, before scaling, m. */
+const RAT_REACH = 0.1;
 
 /** The giant sewer rat, cel-shaded and outlined like the people (toon.ts). */
 export function buildRat(): RatModel {
@@ -166,29 +172,62 @@ export function buildRat(): RatModel {
   kit.fold(head, body).fold(tailJ, body);
   kit.build();
   // Bigger than any real rat: a giant.
-  root.scale.setScalar(1.25);
+  root.scale.setScalar(SCALE);
+  let phase = 0;
   return {
     root,
-    pose(time) {
-      const s = Math.sin(time * 22);
-      body.position.y = Math.abs(s) * 0.05;
-      pairs[0]!.position.z = s * 0.06;
-      pairs[1]!.position.z = -s * 0.06;
-      body.rotation.y = Math.sin(time * 3) * 0.05;
+    run(dist) {
+      // Diagonal pairs of feet take turns: back with the ground while down, then a hop forward.
+      phase = (phase + dist / (4 * RAT_REACH * SCALE)) % 1;
+      pairs.forEach((pr, i) => {
+        const p = (phase + i * 0.5) % 1;
+        const u = p * 2 - 1;
+        pr.position.z =
+          p < 0.5 ? RAT_REACH * (1 - p * 4) : RAT_REACH * (3 * u * u - 2 * u ** 3) * 2;
+        if (p >= 0.5) pr.position.z -= RAT_REACH;
+        pr.position.y = p < 0.5 ? 0 : 0.07 * Math.sin(Math.PI * u);
+      });
+      // The back rocks and rises with each push, and the haunches swing.
+      const a = phase * Math.PI * 2;
+      body.position.y = 0.025 * (1 - Math.cos(2 * a));
+      body.rotation.set(0.07 * Math.sin(2 * a), 0.06 * Math.sin(a), 0.05 * Math.cos(a));
+      for (const pr of pairs) pr.position.y -= body.position.y;
     },
   };
 }
 
-type View =
-  | { kind: "rat"; group: THREE.Group; rat: RatModel }
-  | { kind: "thug" | "mugger"; group: THREE.Group; person: RunnerModel; sack?: THREE.Mesh };
+/** What a view remembers between frames, to move by real distances. */
+interface Track {
+  x: number;
+  z: number;
+  /** Smoothed sideways speed, m/s (world x). */
+  vx: number;
+  /** Heading (radians; π faces the runner). */
+  yaw: number;
+  /** Seconds since it last moved forward. */
+  stillS: number;
+  /** A knock back still being covered: how far, and seconds since. */
+  knock: number;
+  knockS: number;
+}
+type View = { group: THREE.Group; track: Track | null } & (
+  | { kind: "rat"; rat: RatModel }
+  | { kind: "thug" | "mugger"; person: RunnerModel; sack?: THREE.Mesh }
+);
+/** A struck enemy staggers back over this long, s. */
+const KNOCK_S = 0.24;
+/** A person's middle is this high standing, and this high head down in a trash can, m. */
+const THUG_MIDDLE = 1;
+const THUG_END = 1.15;
+/** The mugger's loot sack hangs this high, m. */
+const SACK_Y = 1.35;
 
 function build(kind: EnemyKind, id: number): View {
   const group = new THREE.Group();
   if (kind === "rat") {
     const rat = buildRat();
     group.add(rat.root);
-    return { kind, group, rat };
+    return { kind, group, track: null, rat };
   }
   const person = buildRunner(
     kind,
@@ -212,17 +251,18 @@ function build(kind: EnemyKind, id: number): View {
     const sack = new THREE.Mesh(sackGeo, TOON);
     sack.add(new THREE.Mesh(sackGeo, OUTLINE));
     sack.scale.set(1, 1.2, 0.9);
-    sack.position.set(-0.32, 1.35, -0.2);
+    sack.position.set(-0.32, SACK_Y, -0.2);
     group.add(sack);
-    return { kind, group, person, sack };
+    return { kind, group, track: null, person, sack };
   }
-  return { kind, group, person };
+  return { kind, group, track: null, person };
 }
 
 /** Enemy models kept in step with the simulation's enemies (by id). */
 export class EnemyViews {
   private live = new Map<number, View>();
 
+  private lastTime = 0;
   private scatterStart = new Map<number, number>();
   /** Effects already fired for an enemy's defeat (by id). */
   private fired = new Map<number, Set<string>>();
@@ -246,7 +286,13 @@ export class EnemyViews {
    * - Thug: tumbles backward into a trash can, legs sticking out.
    * - Mugger: spins in place, drops his loot sack, which bursts into caps.
    */
-  private defeatFx(v: View, e: Enemy, since: number, worldX: (simX: number) => number): boolean {
+  private defeatFx(
+    v: View,
+    e: Enemy,
+    since: number,
+    dt: number,
+    worldX: (simX: number) => number,
+  ): boolean {
     const g = v.group;
     const x = worldX(e.x);
     if (v.kind === "rat") {
@@ -261,18 +307,19 @@ export class EnemyViews {
       }
       if (since < 0.35) {
         const k = since / 0.35;
-        g.position.set(x, e.base + Math.sin(k * Math.PI) * 0.9, e.z);
+        g.position.set(x, e.base + 3.6 * k * (1 - k), e.z);
         g.rotation.set(0, Math.PI, k * Math.PI * 2);
       } else {
         // Scurry sideways to the drain, wobbling, then dive in.
-        const k = Math.min(1, (since - 0.35) / 0.9);
+        const u = Math.min(1, (since - 0.35) / 0.9);
+        const k = u * (0.4 + 0.6 * u); // finding its feet, then faster
         g.rotation.set(
           0,
           Math.PI + ((edge > x ? -1 : 1) * Math.PI) / 2,
           Math.sin(since * 30) * 0.15,
         );
         g.position.set(x + (edge - x) * k, e.base - (k > 0.85 ? (k - 0.85) * 4 : 0), e.z + 6 * k);
-        v.rat.pose(since * 3);
+        v.rat.run(dt * (3 + 9 * u));
       }
       return false;
     }
@@ -285,47 +332,38 @@ export class EnemyViews {
       const cx = side;
       const cz = e.z + 9;
       if (this.once(e.id, "can")) this.fx?.trashCan(new THREE.Vector3(cx, e.base, cz));
-      g.rotation.set(-Math.PI * k, Math.PI, 0);
+      // Thrown, so his middle flies like anything thrown (a steady arc under gravity) while he
+      // turns head over heels around it, away from the blow.
+      const t = Math.min(since, 0.55);
+      const up = (THUG_END - THUG_MIDDLE + 16 * 0.55 * 0.55) / 0.55;
+      // Then the can rocks and settles.
+      const rock = since > 0.55 ? 0.16 * Math.exp(-(since - 0.55) * 5) : 0;
+      const turn = Math.PI * k + rock * Math.sin((since - 0.55) * 22);
+      g.rotation.set(turn, Math.PI, 0);
       g.position.set(
         x + (cx - x) * k,
-        e.base + Math.sin(k * Math.PI) * 1.6 + k * 2.25,
-        e.z + (cz - e.z) * k,
+        e.base + THUG_MIDDLE + up * t - 16 * t * t - Math.cos(turn) * THUG_MIDDLE,
+        e.z + (cz - e.z) * k - Math.sin(turn) * THUG_MIDDLE,
       );
-      if (k >= 1) g.position.y = e.base + 2.15 + Math.sin(since * 12) * 0.03;
-      v.person.pose({
-        time: since,
-        speed: 0,
-        airborne: true,
-        vy: 1,
-        sliding: false,
-        stumble: 0,
-        lean: 0,
-      });
+      // Legs kicking.
+      v.person.pose({ dt, mode: "air", speed: 0, vy: Math.cos(since * 9) * 6 });
       return false;
     }
     if (since > 1.6) return true;
     // Spins away backward toward the alley's side, dropping his loot sack.
-    const k = Math.min(1, since / 0.7);
+    const u = Math.min(1, since / 0.9);
+    const k = 1 - (1 - u) ** 2; // fast at first, scuffing to a stop
     const side = (e.x > 0 ? -1 : 1) * 3.6;
     g.rotation.set(0, Math.PI + k * Math.PI * 4, 0);
     g.position.set(x + (side - x) * k * 0.7, e.base, e.z + 6 * k);
     if (v.kind === "mugger" && v.sack) {
       const drop = Math.min(1, since / 0.45);
-      v.sack.position.set(-0.32, 1.35 - drop * 1.15, -0.2);
+      v.sack.position.set(-0.32, SACK_Y - drop * 1.15, -0.2);
       v.sack.visible = since < 0.5;
       if (since >= 0.45 && this.once(e.id, "caps"))
         this.fx?.caps(new THREE.Vector3(x + (side - x) * 0.45, e.base + 0.4, e.z + 4.5));
     }
-    v.person.pose({
-      time: since,
-      speed: 0,
-      airborne: false,
-      vy: 0,
-      sliding: false,
-      stumble: 0,
-      lean: 0,
-      flinch: 1 - k,
-    });
+    v.person.pose({ dt, mode: "guard", speed: 0, stumble: 1 - u * 0.6, flinch: 1 - u });
     return false;
   }
 
@@ -333,6 +371,38 @@ export class EnemyViews {
     for (const v of this.live.values()) this.parent.remove(v.group);
     this.live.clear();
     this.fired.clear();
+    this.scatterStart.clear();
+  }
+
+  /** Follow the simulation's enemy, turning its jumps in place into movement. */
+  private follow(v: View, e: Enemy, x: number, dt: number): Track & { dist: number } {
+    const t = (v.track ??= {
+      x,
+      z: e.z,
+      vx: 0,
+      yaw: Math.PI,
+      stillS: 9,
+      knock: 0,
+      knockS: 9,
+    });
+    const ahead = t.z - e.z; // toward the runner
+    t.knockS += dt;
+    if (ahead < -0.5) {
+      // Struck: the simulation moves it back at once; it's seen staggering back there.
+      t.knock = -ahead + this.knockLeft(t);
+      t.knockS = 0;
+    }
+    if (ahead > 0) t.stillS = 0;
+    else t.stillS += dt;
+    const dx = x - t.x;
+    if (dt > 0) t.vx += (dx / dt - t.vx) * (1 - Math.exp(-dt * 30));
+    t.x = x;
+    t.z = e.z;
+    return Object.assign(t, { dist: Math.hypot(dx, Math.max(0, ahead)) });
+  }
+  /** How much of a knock back is still to come, m: quick at first, then slowing. */
+  private knockLeft(t: Track): number {
+    return t.knock * Math.max(0, 1 - t.knockS / KNOCK_S) ** 3;
   }
 
   sync(
@@ -341,6 +411,8 @@ export class EnemyViews {
     time: number,
     worldX: (simX: number) => number,
   ): void {
+    const dt = Math.max(0, time - this.lastTime);
+    this.lastTime = time;
     const seen = new Set<number>();
     for (const e of enemies) {
       seen.add(e.id);
@@ -364,32 +436,44 @@ export class EnemyViews {
         const edge = (e.x > 0 ? -1 : 1) * 4.8;
         g.position.set(worldX(e.x) + (edge - worldX(e.x)) * k, e.base, e.z + 3 * k);
         g.rotation.set(0, Math.PI + ((edge > worldX(e.x) ? -1 : 1) * Math.PI) / 2, 0);
-        if (v.kind === "rat") v.rat.pose(time * 2);
+        if (v.kind === "rat") v.rat.run(dt * 7);
         if (k >= 1) g.visible = false;
         continue;
       }
       if (e.state === "defeated") {
-        const done = this.defeatFx(v, e, since, worldX);
+        const done = this.defeatFx(v, e, since, dt, worldX);
         if (done) {
           g.visible = false;
           continue;
         }
         continue;
       }
-      const flinch = since < 0.25 ? 1 - since / 0.25 : 0;
-      if (v.kind === "rat") v.rat.pose(time + e.id);
-      else
-        v.person.pose({
-          time: time + e.id * 0.37,
-          speed: 0,
-          airborne: false,
-          vy: 0,
-          sliding: false,
-          stumble: 0,
-          lean: 0,
-          flinch,
-          walk: v.kind === "thug" || e.stepped,
-        });
+      const t = this.follow(v, e, worldX(e.x), dt);
+      const sideways = Math.abs(t.vx) > 1;
+      // Turn to where it's going: a rat along its path, a mugger into the lane he's stepping to.
+      const heading = !sideways
+        ? Math.PI
+        : Math.PI - Math.atan2(t.vx, v.kind === "rat" ? ENEMIES.rat.speed : 3);
+      t.yaw += (heading - t.yaw) * (1 - Math.exp(-dt * 20));
+      g.rotation.y = t.yaw;
+      if (v.kind === "rat") {
+        v.rat.run(t.dist);
+        continue;
+      }
+      const left = this.knockLeft(t);
+      g.position.z -= left;
+      const knocked = t.knockS < KNOCK_S;
+      const walking = !knocked && (sideways || t.stillS < 0.1);
+      v.person.pose({
+        dt,
+        mode: walking ? "move" : e.kind === "mugger" || since < 1 ? "guard" : "idle",
+        speed: walking ? Math.max(ENEMIES[e.kind].speed, Math.abs(t.vx)) : 0,
+        dist: t.dist,
+        flinch: since < 0.35 ? 1 - since / 0.35 : 0,
+      });
+      // The sack rides on his shoulder.
+      if (v.kind === "mugger" && v.sack)
+        v.sack.position.y = SACK_Y + v.person.motion.pose[J.hipY]! - RIG.stand;
     }
     for (const [id, v] of this.live)
       if (!seen.has(id)) {

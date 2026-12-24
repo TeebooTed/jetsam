@@ -2,6 +2,7 @@
 // SPDX-License-Identifier: Apache-2.0
 
 import * as THREE from "three";
+import type { Mode } from "./motion";
 import { buildRunner } from "./runner";
 import { buildRat, SKIN_TONES } from "./enemies";
 import { build as buildObstacle } from "./obstacles";
@@ -10,7 +11,7 @@ import { HIGH_TOP, LOW_TOP, type ObstacleKind } from "@alleyrunner/shared";
 
 /**
  * Dev page (lineup.html): every character side by side, for judging the models.
- * ?view=front|three|side|back, ?pose=stand|run|walk|jump|slide|strike, ?t=seconds into the cycle,
+ * ?view=front|three|side|back, ?pose=stand|run|walk|jump|slide|guard|ride|strike, ?t=seconds into the cycle,
  * ?zoom=1 for heads only, ?outfit=…&style=… for the shop items.
  */
 const q = new URLSearchParams(location.search);
@@ -103,21 +104,27 @@ if (zoom) {
   camera.lookAt(0, 0.95, 0);
 }
 
+const MODES: Record<string, Mode> = {
+  run: "move",
+  walk: "move",
+  jump: "air",
+  slide: "slide",
+  guard: "guard",
+  ride: "ride",
+};
 function frame(time: number) {
-  for (const c of cast)
-    c.pose({
-      time,
-      speed: poseName === "run" ? 12 : 0,
-      airborne: poseName === "jump",
-      vy: 2,
-      sliding: poseName === "slide",
-      stumble: 0,
-      lean: 0,
-      walk: poseName === "walk",
-      strike: poseName === "strike" ? { combo: Number(q.get("combo") ?? 0), age: 0.12 } : null,
-      idle: poseName === "stand",
-    } as Parameters<(typeof cast)[0]["pose"]>[0]);
-  rat.pose(time);
+  // Play the move up to that moment, so the picture is one the game would show.
+  const dt = 1 / 60;
+  for (let at = 0; at <= time; at += dt)
+    for (const c of cast)
+      c.pose({
+        dt,
+        mode: MODES[poseName] ?? "idle",
+        speed: poseName === "run" ? Number(q.get("speed") ?? 12) : poseName === "walk" ? 1.5 : 0,
+        vy: poseName === "jump" ? 9.6 - 32 * at : 0,
+        strike: poseName === "strike" ? { combo: Number(q.get("combo") ?? 0), age: 0.1 } : null,
+      });
+  rat.run(time * 3);
   renderer.render(scene, camera);
 }
 frame(t);

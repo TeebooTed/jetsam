@@ -183,3 +183,25 @@ Status (2026-11-29): built (the owner asked for steps 2–4 of the plan for runn
   Most of what's left is the people (about 28 calls each).
 - Checked with screenshots, the tests and the end-to-end check (20/20). Not yet measured on a
   real phone.
+
+## Motion: people and rats that move with weight
+
+Status (2026-12-24): built (the owner asked for more realistic movement, as Steelmerc's mechs got).
+Only the look and sound changed: the simulation, its constants, seeds, replays and leaderboards are
+exactly as they were.
+
+- `packages/client/src/motion.ts` works out every pose from plain numbers (no Three.js), with tests
+  in `packages/client/test/motion.test.ts`. `runner.ts` puts the pose on the model.
+- Steps follow the distance covered, so a foot on the ground stays where it was put. Running steps
+  have a flight between them (real gravity); walking keeps a foot down. On planks the feet follow
+  the slope.
+- Landings, lane changes, stumbles and knocks push on damped springs. A landing bends the knees,
+  deeper after a longer fall, and dips the camera (not with reduced motion). The runner leans and
+  turns into a lane change; before, they leaned away from it.
+- The runner is drawn easing between lanes, about 40 ms behind the simulation at most. Hits are
+  still judged by the simulation's position.
+- The skateboard is ridden, not run on. Footsteps are heard, and landings and slides raise dust.
+- Struck thugs and muggers stagger back instead of appearing 3 m further on. A beaten thug is thrown
+  backward around his own middle into the trash can. Rats' feet keep to the ground, and rats and
+  muggers turn to face a lane they're crossing to.
+- Not measured: a real phone.

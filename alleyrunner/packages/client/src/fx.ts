@@ -75,6 +75,16 @@ const capTex = canvasTex(64, (c) => {
   c.stroke();
 });
 
+/** A soft puff of street dust. */
+const puffTex = canvasTex(64, (c) => {
+  const g = c.createRadialGradient(32, 32, 2, 32, 32, 30);
+  g.addColorStop(0, "rgba(190,186,200,0.9)");
+  g.addColorStop(0.6, "rgba(170,168,186,0.45)");
+  g.addColorStop(1, "rgba(160,160,180,0)");
+  c.fillStyle = g;
+  c.fillRect(0, 0, 64, 64);
+});
+
 interface Live {
   obj: THREE.Object3D;
   t: number;
@@ -109,6 +119,37 @@ export class Fx {
         m.opacity = k < 0.6 ? 1 : 1 - (k - 0.6) / 0.4;
       }
     });
+  }
+
+  /**
+   * Dust kicked up from the ground: `n` puffs thrown outward at `speed`, carried `drift` m/s along
+   * the alley, slowing as they spread.
+   */
+  puff(pos: THREE.Vector3, n: number, speed: number, drift = 0): void {
+    for (let i = 0; i < n; i++) {
+      const mat = new THREE.SpriteMaterial({
+        map: puffTex,
+        transparent: true,
+        depthWrite: false,
+        opacity: 0.4,
+      });
+      const s = new THREE.Sprite(mat);
+      s.position.copy(pos);
+      const a = ((i + Math.random()) / n) * Math.PI * 2;
+      const v = new THREE.Vector3(
+        Math.cos(a) * speed,
+        0.4 + Math.random() * 0.4,
+        Math.sin(a) * speed + drift,
+      );
+      const size = 0.25 + Math.random() * 0.15;
+      this.add(s, 0.4, (o, k, dt) => {
+        v.multiplyScalar(Math.exp(-dt * 5));
+        o.position.addScaledVector(v, dt);
+        o.scale.setScalar(size * (1 + k * 1.8));
+        mat.opacity = 0.4 * (1 - k);
+        if (k >= 1) mat.dispose();
+      });
+    }
   }
 
   /** Dizzy stars circling a point that moves (a rat's head). */
