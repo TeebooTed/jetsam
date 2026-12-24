@@ -244,6 +244,16 @@ export const sfx = {
   jump(): void {
     tone({ type: "sine", freq: 260, to: 520, dur: 0.12, vol: 0.12 });
   },
+  /** A foot coming down: a soft pat, never quite the same twice. */
+  step(): void {
+    noise({
+      dur: 0.045,
+      vol: 0.035 + Math.random() * 0.015,
+      freq: 260 + Math.random() * 120,
+      q: 0.9,
+      type: "lowpass",
+    });
+  },
   land(): void {
     noise({ dur: 0.06, vol: 0.12, freq: 400, q: 0.8, type: "lowpass" });
   },
