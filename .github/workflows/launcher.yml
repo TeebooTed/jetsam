@@ -47,7 +47,8 @@ jobs:
           hdiutil attach -nobrowse -mountpoint /tmp/jetsam release/Jetsam-Mac.dmg
           cp -R /tmp/jetsam/Jetsam.app /Applications/
           codesign --verify --deep --strict /Applications/Jetsam.app
-          JETSAM_APP=/Applications/Jetsam.app/Contents/MacOS/Jetsam npm test
+          # GitHub's Intel Macs have no graphics card, so draw in software as on Windows and Linux.
+          JETSAM_SOFTWARE_GL=1 JETSAM_APP=/Applications/Jetsam.app/Contents/MacOS/Jetsam npm test
       - name: Install and test (Linux)
         if: runner.os == 'Linux'
         run: |

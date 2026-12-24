@@ -51,7 +51,7 @@ async function start() {
       ...(process.env.JETSAM_APP ? [] : [root]),
       // Root in a container has no sandbox to use; players' copies keep theirs.
       ...(process.platform === "linux" && process.getuid() === 0 ? ["--no-sandbox"] : []),
-      // Windows and Linux test machines have no graphics card; Macs use their own.
+      // Windows and Linux test machines have no graphics card; Macs use their own unless told not to.
       ...((process.env.CI && process.platform !== "darwin") || process.env.JETSAM_SOFTWARE_GL ? ["--use-gl=angle", "--use-angle=swiftshader", "--enable-unsafe-swiftshader"] : []),
     ],
     env: { ...process.env, JETSAM_USER_DATA: join(data, "user") },
