@@ -19,6 +19,8 @@ export function paintFromScheme(mech: MechId, s: PaintScheme): SuitPaint {
   };
 }
 
+const WALK_SPEED = 5; // m/s
+
 /** Hangar preview: one suit on a turntable in a small studio. Rendered on the main canvas. */
 export class HangarPreview {
   readonly scene = new THREE.Scene();
@@ -70,15 +72,9 @@ export class HangarPreview {
     if (!this.suit) return;
     this.yaw += dt * 0.35;
     const s = this.suit.def.scale;
-    this.suit.pose(
-      {
-        speed: this.walk ? 6 : 0,
-        grounded: true,
-        legYaw: this.yaw,
-        torsoYaw: this.yaw,
-        pitch: 0,
-        heatFraction: 0,
-      },
+    this.suit.root.rotation.y = this.yaw; // the turntable carries the feet round with it
+    this.suit.walkInPlace(
+      { speed: this.walk ? WALK_SPEED : 0, torsoYaw: 0, pitch: 0, heatFraction: 0 },
       dt,
     );
     // Frame the suit on the right two-thirds of the screen (the panel covers the left).

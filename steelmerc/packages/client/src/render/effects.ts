@@ -16,6 +16,17 @@ interface Flash {
   grow: number;
 }
 
+interface Puff {
+  sprite: THREE.Sprite;
+  vel: THREE.Vector3;
+  life: number;
+  maxLife: number;
+  opacity: number;
+}
+
+/** Most dust puffs in the air at once; the oldest go first. */
+const MAX_PUFFS = 90;
+
 const BEAM_STYLE: Partial<Record<WeaponId, { color: string; width: number; life: number }>> = {
   pulse_laser: { color: "#7dffcf", width: 0.18, life: 0.09 },
   beam_cannon: { color: "#7fb8ff", width: 0.5, life: 0.25 },
@@ -26,6 +37,8 @@ const BEAM_STYLE: Partial<Record<WeaponId, { color: string; width: number; life:
 export class Effects {
   private beams: Beam[] = [];
   private flashes: Flash[] = [];
+  private puffs: Puff[] = [];
+  private puffMap = puffTexture();
   private projectiles = new Map<number, THREE.Object3D>();
   private beamGeo = new THREE.CylinderGeometry(1, 1, 1, 6, 1, true)
     .rotateX(Math.PI / 2)
@@ -72,6 +85,42 @@ export class Effects {
     mesh.scale.setScalar(size);
     this.scene.add(mesh);
     this.flashes.push({ mesh, life, maxLife: life, grow });
+  }
+
+  /** Dust thrown out around a foot that comes down; `force` runs from 0 to 1. */
+  dust(p: Vec3, force: number, color: string): void {
+    if (force < 0.12) return;
+    const count = Math.round(3 + force * 9);
+    for (let i = 0; i < count; i++) {
+      const a = ((i + Math.random()) / count) * Math.PI * 2;
+      const mat = new THREE.SpriteMaterial({
+        map: this.puffMap,
+        color,
+        transparent: true,
+        depthWrite: false,
+        rotation: Math.random() * Math.PI * 2,
+      });
+      const sprite = new THREE.Sprite(mat);
+      const out = 0.8 + force * 0.7;
+      sprite.position.set(p.x + Math.cos(a) * out, p.y + 0.35, p.z + Math.sin(a) * out);
+      sprite.scale.setScalar(0.9 + force * 1.3);
+      this.scene.add(sprite);
+      const speed = (1.5 + force * 6) * (0.7 + Math.random() * 0.6);
+      const maxLife = 0.45 + force * 0.75;
+      this.puffs.push({
+        sprite,
+        vel: new THREE.Vector3(Math.cos(a) * speed, 0.5 + force * 1.5, Math.sin(a) * speed),
+        life: maxLife,
+        maxLife,
+        opacity: 0.25 + force * 0.35,
+      });
+    }
+    while (this.puffs.length > MAX_PUFFS) this.dropPuff(this.puffs.shift()!);
+  }
+
+  private dropPuff(p: Puff): void {
+    this.scene.remove(p.sprite);
+    p.sprite.material.dispose();
   }
 
   onEvents(events: readonly SimEvent[], positionOf: (mechId: string) => Vec3 | null): void {
@@ -142,6 +191,18 @@ export class Effects {
   }
 
   update(dt: number): void {
+    this.puffs = this.puffs.filter((p) => {
+      p.life -= dt;
+      if (p.life <= 0) {
+        this.dropPuff(p);
+        return false;
+      }
+      p.vel.multiplyScalar(Math.exp(-dt * 3.5)); // dust stops quickly in the air
+      p.sprite.position.addScaledVector(p.vel, dt);
+      p.sprite.scale.addScalar(dt * 2.2);
+      p.sprite.material.opacity = p.opacity * (p.life / p.maxLife);
+      return true;
+    });
     this.beams = this.beams.filter((b) => {
       b.life -= dt;
       const mat = b.mesh.material as THREE.MeshBasicMaterial;
@@ -167,4 +228,18 @@ export class Effects {
       return true;
     });
   }
+}
+
+/** A soft round smudge. */
+function puffTexture(): THREE.Texture {
+  const c = document.createElement("canvas");
+  c.width = c.height = 64;
+  const g = c.getContext("2d")!;
+  const grad = g.createRadialGradient(32, 32, 0, 32, 32, 32);
+  grad.addColorStop(0, "rgba(255,255,255,0.9)");
+  grad.addColorStop(0.5, "rgba(255,255,255,0.45)");
+  grad.addColorStop(1, "rgba(255,255,255,0)");
+  g.fillStyle = grad;
+  g.fillRect(0, 0, 64, 64);
+  return new THREE.CanvasTexture(c);
 }

@@ -34,6 +34,7 @@ import { DUMMY_PAINT, cpuPaint, type SuitDef, type SuitPaint } from "./render/su
 import { initSuitKit } from "./render/suits/kit";
 import { preloadSuitModels } from "./render/suits/gltf";
 import { showMenu, type SessionChoice } from "./menu";
+import { settings } from "./settings";
 import { api, type MeView } from "./api";
 import { showAgeGate, showBlocked, showLogin, showRejected } from "./screens/gate";
 import { showHangar } from "./screens/hangar";
@@ -42,6 +43,11 @@ import { LocalSource } from "./game/local";
 import { NetSource } from "./game/net";
 import type { GameSource } from "./game/source";
 
+/** Dust from feet further away than this isn't worth drawing, m. */
+const DUST_DISTANCE = 140;
+const SPRAY = "#dfeef2";
+/** Share of the suit's own up and down motion the pilot sees. */
+const COCKPIT_BOB = 0.45;
 /** How far away a ping can land, m. */
 const PING_RANGE = 800;
 const PLAYER_ID = "player";
@@ -341,6 +347,10 @@ function runGame(source: GameSource, choice: Launch): void {
         const shooter = world.mechs.find((m) => m.id === e.mechId);
         if (shooter && getMechDef(shooter.defId).mounts[e.mount])
           e.from = muzzlePosition(shooter, getMechDef(shooter.defId), e.mount);
+        // Seen from outside, the shot leaves the barrel where the moving suit has it.
+        if (shooter && (shooter.id !== source.playerId || thirdPerson))
+          e.from =
+            views.get(shooter.id)?.asDrawn(e.from, shooter.legYaw + shooter.torsoTwist) ?? e.from;
         views.get(e.mechId)?.fired();
       }
       if (e.type === "hit") views.get(e.mechId)?.hit(e.zone);
@@ -380,10 +390,20 @@ function runGame(source: GameSource, choice: Launch): void {
     for (const m of world.mechs) {
       const p = prevWorld.mechs.find((x) => x.id === m.id);
       const prev = p && p.destroyed === m.destroyed ? p : m;
-      const ground = supportHeight({ ...m, pos: { ...m.pos, y: m.pos.y + 0.01 } }, map);
+      const probe = { ...m, pos: { ...m.pos, y: m.pos.y + 0.01 } };
+      const groundAt = (x: number, z: number): number => {
+        probe.pos.x = x;
+        probe.pos.z = z;
+        return supportHeight(probe, map);
+      };
       const view = views.get(m.id);
       if (!view) continue;
-      view.update(prev, m, alpha, frameDt, ground);
+      view.update(prev, m, alpha, frameDt, groundAt);
+      for (const f of view.footfalls) {
+        audio.footstep(m, m.id === me?.id, f.force);
+        if (camPos.distanceTo(new THREE.Vector3(f.x, f.y, f.z)) < DUST_DISTANCE)
+          effects.dust(f, (f.landing ? 1 : 0.45) * f.force, m.inWater ? SPRAY : mapView.dust);
+      }
       view.setLod(camPos.distanceTo(new THREE.Vector3(m.pos.x, m.pos.y + 5, m.pos.z)));
       view.setTeam(
         source.mode === "team" && me && m.id !== me.id
@@ -432,9 +452,10 @@ function runGame(source: GameSource, choice: Launch): void {
         camera.lookAt(eye.x + fwd.x * 40, eye.y + fwd.y * 40, eye.z + fwd.z * 40);
       } else {
         meView.setVisible(false);
-        const bob = me.grounded
-          ? Math.sin(world.time * 9) * 0.04 * Math.min(1, Math.abs(me.speed) / 10)
-          : 0;
+        // The cockpit rides the suit's own steps and landings.
+        const bob = settings.reducedMotion
+          ? 0
+          : THREE.MathUtils.clamp(meView.bob * COCKPIT_BOB, -0.45, 0.15);
         camera.position.set(eye.x, eye.y + bob, eye.z);
         camera.rotation.set(aim.pitch, aim.yaw, 0);
       }
