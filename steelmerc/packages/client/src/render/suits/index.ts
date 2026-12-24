@@ -16,6 +16,8 @@ export interface SuitDef {
   /** Uniform scale applied to the whole suit. Corsair is 1 and matches its hit boxes. */
   scale: number;
   paint: SuitPaint;
+  /** Jump jet nozzles on the upper body, m (docs/game-design.md: Gull and Corsair have jets). */
+  jets?: readonly (readonly [number, number, number])[];
   build: (b: SuitBuilder, legs: THREE.Group, torso: THREE.Group) => SuitRig;
 }
 
@@ -34,6 +36,10 @@ export const SUITS: Record<SuitDef["id"], SuitDef> = {
       tip: "#d0d3d6",
       number: "",
     },
+    jets: [
+      [-0.65, 5.3, 1.45],
+      [0.3, 5.3, 1.45],
+    ],
     build: buildGull,
   },
   corsair: {
@@ -49,6 +55,10 @@ export const SUITS: Record<SuitDef["id"], SuitDef> = {
       tip: "#c9cdd2",
       number: "07",
     },
+    jets: [
+      [-0.6, 5.9, 1.6],
+      [0.6, 5.9, 1.6],
+    ],
     build: buildCorsair,
   },
   breakwater: {

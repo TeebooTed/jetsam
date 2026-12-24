@@ -42,7 +42,6 @@ export class GameAudio {
   private ear = { x: 0, y: 0, z: 0, yaw: 0 };
   private engine: { osc: OscillatorNode; sub: OscillatorNode; gain: GainNode } | null = null;
   private jet: { gain: GainNode } | null = null;
-  private stepPhase = new Map<string, number>();
   private alarmAt = 0;
   private lockAt = 0;
   private wasLocked = false;
@@ -296,11 +295,15 @@ export class GameAudio {
     this.burst(o, "bandpass", 3000, 700, 0.3, 0.6, 1, 0.12);
   }
 
-  private footstep(m: MechState, own: boolean): void {
+  /** A foot came down; `force` runs from 0 (a slow step) to 1 (a hard landing). */
+  footstep(m: MechState, own: boolean, force: number): void {
+    if (!this.running) return;
+    if (!own && Math.hypot(m.pos.x - this.ear.x, m.pos.z - this.ear.z) > 150) return;
     const tons = getMechDef(m.defId).tons;
-    const o = this.out(own ? null : m.pos, own ? 0.2 : 0.6, 0.35);
+    const level = 0.5 + force;
+    const o = this.out(own ? null : m.pos, (own ? 0.2 : 0.6) * level, 0.35);
     const low = 95 - tons * 0.5;
-    this.tone(o, "sine", low, low * 0.45, 0.16, 1);
+    this.tone(o, "sine", low, low * 0.45, 0.16 + force * 0.12, 1);
     this.burst(o, "lowpass", m.inWater ? 1500 : 420, 90, m.inWater ? 0.28 : 0.12, 0.6);
   }
 
@@ -359,17 +362,6 @@ export class GameAudio {
     if (!c || !this.running) return;
     this.ear = ear;
     const t = c.currentTime;
-
-    // Footsteps from anyone near, in time with their stride.
-    for (const m of world.mechs) {
-      const own = m.id === me?.id;
-      if (m.destroyed || !m.grounded || Math.abs(m.speed) < 1.5) continue;
-      if (!own && Math.hypot(m.pos.x - ear.x, m.pos.z - ear.z) > 150) continue;
-      const stride = 2.75 * (getMechDef(m.defId).eye[1] / 8.2);
-      const p = (this.stepPhase.get(m.id) ?? 0) + (Math.abs(m.speed) * dt) / stride;
-      this.stepPhase.set(m.id, p % 1);
-      if (p >= 1) this.footstep(m, own);
-    }
 
     // Reactor hum, jump jets, alarms.
     const alive = !!me && !me.destroyed;

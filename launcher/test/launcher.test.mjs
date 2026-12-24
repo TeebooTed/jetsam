@@ -144,8 +144,8 @@ await step("AlleyRunner and Steelmerc start without errors", async () => {
   for (const name of ["AlleyRunner", "Steelmerc"]) {
     const { game, errors } = await play(run, name);
     if (name === "Steelmerc") {
-      await game.getByRole("button", { name: /guest/i }).click({ timeout: 40000 });
-      await game.locator(".play").click();
+      // Without a server there is nothing to log in to: it opens straight on the match menu.
+      await game.locator(".play").click({ timeout: 40000 });
       await game.locator(".clock").waitFor({ timeout: 40000 });
     }
     await game.waitForTimeout(2500);

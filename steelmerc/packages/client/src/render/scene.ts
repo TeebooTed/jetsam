@@ -190,6 +190,8 @@ const SKINS: Record<string, Skin> = {
 
 export interface MapView {
   water: THREE.Mesh[];
+  /** Color of the dust mechs kick up. */
+  dust: string;
   update(time: number): void;
   /** Real-time sun shadows on or off (the adaptive quality step turns them off on slow machines). */
   setShadows(on: boolean): void;
@@ -542,6 +544,7 @@ export function buildMap(scene: THREE.Scene, map: MapDef): MapView {
 
   return {
     water,
+    dust: look.debris,
     update(time: number) {
       wreck?.update(time);
       (sky.material as THREE.ShaderMaterial).uniforms.time!.value = time;

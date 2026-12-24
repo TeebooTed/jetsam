@@ -2,29 +2,32 @@
 // SPDX-License-Identifier: Apache-2.0
 
 import * as THREE from "three";
-import {
-  ZONE_IDS,
-  getMechDef,
-  heatCapacity,
-  legsLost,
-  type MechState,
-  type ZoneId,
-} from "@steelmerc/shared";
+import { ZONE_IDS, getMechDef, heatCapacity, type MechState, type ZoneId } from "@steelmerc/shared";
 import { SuitBuilder, type SuitPaint } from "./suits/builder";
 import { buildFromModel, hasSuitModel, type SuitParts } from "./suits/gltf";
 import { SUITS, type SuitDef } from "./suits";
 import type { SuitRig } from "./suits/parts";
+import { Exhaust } from "./exhaust";
+import { Gait, type Footfall, type LegGeometry, type Vec } from "./gait";
 
 /** Beyond this camera distance suits draw their merged far version, m. */
 const FAR_LOD_DISTANCE = 90;
 
+/** How far a kneecap slides in toward the knee per radian of bend, m. */
+const KNEECAP_PULL = 0.32;
+
 const lerpAngle = (a: number, b: number, t: number): number =>
   a + Math.atan2(Math.sin(b - a), Math.cos(b - a)) * t;
 
-/** Pose inputs for a suit, so the showroom can animate suits without a simulation. */
+/** Where the simulation has a suit and what it is doing. */
 export interface SuitPose {
-  speed: number;
+  pos: Vec;
   grounded: boolean;
+  jetting: boolean;
+  /** Ground height near the suit at a point. */
+  groundAt: (x: number, z: number) => number;
+  /** Destroyed legs: [left, right]. */
+  lost: readonly [boolean, boolean];
   legYaw: number;
   torsoYaw: number;
   pitch: number;
@@ -46,11 +49,19 @@ export class Suit {
   private decals: THREE.Mesh[];
   readonly farMaterial: THREE.MeshStandardMaterial | null;
   private isFar = false;
-  private walkPhase = 0;
   private spin = 0;
   private spinSpeed = 0;
-  /** Lowest sole height with straight legs, in body space; poses keep the feet there. */
-  private restSole = 0;
+  readonly gait: Gait;
+  private exhaust: Exhaust | null = null;
+  /** How far a crouched standing pose lowers the hips, m. */
+  private standDrop = 0;
+  /** Distance covered on the showroom's treadmill, m. */
+  private treadmill = 0;
+  private qLean = new THREE.Quaternion();
+  private qYaw = new THREE.Quaternion();
+  private qLegs = new THREE.Quaternion();
+  private euler = new THREE.Euler();
+  private pivot = new THREE.Vector3();
   private tmp = new THREE.Vector3();
   /** True when this suit comes from an authored model rather than the coded build. */
   readonly fromModel: boolean;
@@ -93,31 +104,56 @@ export class Suit {
     this.farMaterial = parts.farMaterial;
     this.zoneMaterials = parts.zoneMaterials;
     this.vents = parts.vents;
-    this.restSole = this.soleHeight();
+    this.legs.rotation.order = "YXZ";
+    for (const h of this.rig.hips) h.rotation.order = "ZXY"; // sideways, then the swing
+    this.gait = new Gait(this.measureLegs(), getMechDef(def.id).tons);
+    if (def.jets) {
+      this.exhaust = new Exhaust(def.jets, def.paint.glow);
+      this.exhaust.root.scale.setScalar(1 / this.body.scale.x);
+      this.torso.add(this.exhaust.root);
+    }
   }
 
-  /** Lowest ankle height in body space (feet hang the same distance below every ankle). */
-  private soleHeight(): number {
-    this.body.updateMatrixWorld(true);
-    return Math.min(
-      ...this.rig.ankles.map((a) => {
-        a.getWorldPosition(this.tmp);
-        return this.body.worldToLocal(this.tmp).y;
-      }),
-    );
+  /** Leg proportions in meters, read from the model in its standing pose. */
+  private measureLegs(): [LegGeometry, LegGeometry] {
+    const k = this.body.scale.x;
+    const r = this.rig;
+    const rest = r.rest ?? { hip: 0, knee: 0, lean: 0 };
+    const at = (o: THREE.Object3D) => o.getWorldPosition(new THREE.Vector3());
+    this.root.updateMatrixWorld(true);
+    const legs = r.hips.map((hip, i) => {
+      const ankle = at(r.ankles[i]!);
+      const foot = new THREE.Box3().setFromObject(r.ankles[i]!);
+      const p = r.knees[i]!.position;
+      const q = r.ankles[i]!.position;
+      const h = at(hip);
+      return {
+        hip: { x: h.x, y: h.y, z: h.z },
+        knee: { x: p.x * k, y: p.y * k, z: p.z * k },
+        ankle: { x: q.x * k, y: q.y * k, z: q.z * k },
+        home: { x: ankle.x, z: ankle.z },
+        ankleHeight: ankle.y - foot.min.y,
+        toe: (ankle.z - foot.min.z) * 0.92,
+        heel: (foot.max.z - ankle.z) * 0.9,
+        straight: ankle.y,
+      };
+    });
+    if (r.rest) {
+      for (const h of r.hips) h.rotation.x = rest.hip;
+      for (const n of r.knees) n.rotation.x = rest.knee;
+      this.root.updateMatrixWorld(true);
+      legs.forEach((l, i) => {
+        const a = at(r.ankles[i]!);
+        l.home = { x: a.x, z: a.z };
+        this.standDrop = Math.min(this.standDrop, l.straight - a.y);
+      });
+      for (const l of legs) l.hip.y += this.standDrop;
+    }
+    return legs as [LegGeometry & { straight: number }, LegGeometry & { straight: number }];
   }
 
   fired(): void {
     this.spinSpeed = 28;
-  }
-
-  /** Sole height for the current joint angles, ignoring any drop already applied. */
-  private soleHeightWith(..._joints: THREE.Object3D[]): number {
-    const y = this.legs.position.y;
-    this.legs.position.y = 0;
-    const h = this.soleHeight();
-    this.legs.position.y = y;
-    return h;
   }
 
   /** Switch between the detailed suit and the merged far version. */
@@ -141,49 +177,95 @@ export class Suit {
     });
   }
 
-  /** Apply a pose. `dt` drives the walk cycle and barrel spin. */
-  pose(p: SuitPose, dt: number, legsGone = 0): void {
+  /** Showroom: walk on the spot, facing the way the suit's root does. */
+  walkInPlace(
+    p: { speed: number; torsoYaw: number; pitch: number; heatFraction: number },
+    dt: number,
+  ): void {
+    this.treadmill += p.speed * dt;
+    this.pose(
+      {
+        ...p,
+        pos: { x: 0, y: 0, z: -this.treadmill },
+        legYaw: 0,
+        grounded: true,
+        jetting: false,
+        groundAt: () => 0,
+        lost: [false, false],
+      },
+      dt,
+    );
+  }
+
+  /** Apply a pose. `dt` drives the steps, the suspension and the barrel spin. */
+  pose(p: SuitPose, dt: number): void {
     const r = this.rig;
-    this.legs.rotation.y = p.legYaw;
-    this.torso.rotation.y = p.torsoYaw;
-    r.arms.left_arm.rotation.x = p.pitch;
-    r.arms.right_arm.rotation.x = p.pitch;
+    const k = this.body.scale.x;
+    const g = this.gait;
+    g.update({ ...p, yaw: p.legYaw }, dt);
 
-    const stride = 5.5 * this.def.scale;
-    this.walkPhase += (p.speed * dt * Math.PI * 2) / stride;
-    const amount = p.grounded ? Math.min(1, Math.abs(p.speed) / 8) : 0;
-    const ph = this.walkPhase;
-    const swing = Math.sin(ph) * 0.42 * amount;
-    const [hl, hr] = r.hips;
-    const [kl, kr] = r.knees;
-    const [al, ar] = r.ankles;
-    const rest = r.rest ?? { hip: 0, knee: 0, lean: 0 };
-    if (p.grounded) {
-      hl.rotation.x = rest.hip + swing;
-      hr.rotation.x = rest.hip - swing;
-      kl.rotation.x = rest.knee - Math.max(0, Math.sin(ph + 1.2)) * 0.65 * amount;
-      kr.rotation.x = rest.knee - Math.max(0, -Math.sin(ph + 1.2)) * 0.65 * amount;
-    } else {
-      hl.rotation.x = hr.rotation.x = rest.hip - 0.3;
-      kl.rotation.x = kr.rotation.x = rest.knee - 0.55;
-    }
-    // Plates that ride over a joint move only part of the way with it.
-    if (r.kneecaps) {
-      r.kneecaps[0].rotation.x = kl.rotation.x * 0.5;
-      r.kneecaps[1].rotation.x = kr.rotation.x * 0.5;
-    }
+    // Hips, turning about their own center.
+    const c = g.hipCenter;
+    const up = this.tmp.set(0, 1, 0);
+    this.legs.rotation.set(g.hips.pitch, p.legYaw + g.hips.yaw, g.hips.roll);
+    this.qLegs.copy(this.legs.quaternion);
+    this.pivot.set(0, c.y - this.standDrop, c.z).applyQuaternion(this.qLegs);
+    this.legs.position
+      .set(g.hips.x, c.y + g.hips.y, c.z)
+      .applyAxisAngle(up, p.legYaw)
+      .sub(this.pivot)
+      .divideScalar(k);
+
+    // Upper body: leans at the waist with the legs' motion while the torso aims on its own.
+    this.qYaw.setFromAxisAngle(up, p.legYaw);
+    this.qLean
+      .copy(this.qYaw)
+      .multiply(
+        this.torso.quaternion.setFromEuler(this.euler.set(g.lean.pitch, 0, g.lean.roll, "YXZ")),
+      )
+      .multiply(this.qYaw.invert());
+    const waist = (c.y - this.standDrop) * 1.04;
+    this.pivot.set(0, waist, c.z).applyAxisAngle(up, p.legYaw);
+    this.torso.position
+      .set(g.hips.x * 0.7, g.hips.y + this.standDrop, 0)
+      .applyAxisAngle(up, p.legYaw)
+      .add(this.pivot)
+      .sub(this.pivot.applyQuaternion(this.qLean))
+      .divideScalar(k);
+    this.torso.quaternion
+      .setFromEuler(this.euler.set(r.rest?.lean ?? 0, p.torsoYaw, 0, "YXZ"))
+      .premultiply(this.qLean);
+
+    // The arms hold their aim while the body moves under them.
+    this.tmp.set(-Math.sin(p.torsoYaw), 0, -Math.cos(p.torsoYaw)).applyQuaternion(this.qLean);
+    const aim = p.pitch - Math.asin(THREE.MathUtils.clamp(this.tmp.y, -1, 1));
+    r.arms.left_arm.rotation.x = aim;
+    r.arms.right_arm.rotation.x = aim;
     for (const s of r.pauldrons ?? []) s.rotation.x = -p.pitch * 0.6;
-    this.torso.rotation.x = rest.lean;
-    // Keep the soles flat.
-    al.rotation.x = -(hl.rotation.x + kl.rotation.x);
-    ar.rotation.x = -(hr.rotation.x + kr.rotation.x);
 
-    const bob = Math.abs(Math.cos(ph)) * 0.16 * amount;
-    // Bent legs lower the hips: drop the whole suit so the lower foot stays on the ground.
-    const drop = p.grounded ? this.restSole - this.soleHeightWith(hl, hr, kl, kr) : 0;
-    this.legs.position.y = drop;
-    this.torso.position.y = drop - bob - (legsGone === 1 ? 0.4 : 0);
-    this.torso.rotation.z = Math.sin(ph) * 0.015 * amount;
+    g.legs.forEach((l, i) => {
+      const [hip, knee, ankle] = [r.hips[i]!, r.knees[i]!, r.ankles[i]!];
+      hip.rotation.set(l.hipX, 0, l.hipZ);
+      knee.rotation.x = l.kneeX;
+      // Soles keep their own angle to the ground, whatever the leg above does.
+      ankle.quaternion
+        .copy(this.qLegs)
+        .multiply(hip.quaternion)
+        .multiply(knee.quaternion)
+        .invert()
+        .multiply(this.qYaw.setFromEuler(this.euler.set(l.footPitch, l.footYaw, 0, "YXZ")));
+      // Plates that ride over a joint move only part of the way with it.
+      const cap = r.kneecaps?.[i];
+      if (cap) {
+        // They also slide in toward the joint, or a deep bend leaves them hanging in front of it.
+        const half = l.kneeX * 0.5;
+        const pull = Math.min(1.2, Math.max(0, -l.kneeX)) * KNEECAP_PULL;
+        cap.rotation.x = half;
+        cap.position.set(0, -pull * Math.sin(half), pull * Math.cos(half)).add(knee.position);
+      }
+    });
+
+    this.exhaust?.update(p.jetting, dt);
 
     // Heat vents glow from 40% heat up.
     const glow = Math.max(0, Math.min(1.6, (p.heatFraction - 0.4) / 0.6));
@@ -192,6 +274,28 @@ export class Suit {
     this.spin += this.spinSpeed * dt;
     this.spinSpeed = Math.max(0, this.spinSpeed - 20 * dt);
     for (const s of r.spinners) s.rotation.z = this.spin;
+  }
+
+  /** Ease the legs from wherever they were into the standing pose; `t` is this frame's share. */
+  settleLegs(t: number): void {
+    const r = this.rig;
+    const joints = [...r.hips, ...r.knees, ...r.ankles, ...(r.kneecaps ?? [])];
+    for (const j of joints) j.quaternion.slerp(this.qYaw.identity(), t);
+    this.legs.position.lerp(this.pivot.set(0, 0, 0), t);
+    this.legs.rotation.x *= 1 - t;
+    this.legs.rotation.z *= 1 - t;
+    this.torso.position.x *= 1 - t;
+    this.exhaust?.update(false, t);
+  }
+
+  /** A point given relative to the upright suit, moved to where the drawn upper body has it. */
+  asDrawn(p: Vec, torsoYaw: number): Vec {
+    this.root.updateMatrixWorld(true);
+    this.tmp.set(p.x, p.y, p.z).sub(this.root.position).divideScalar(this.body.scale.x);
+    this.tmp.applyAxisAngle(this.pivot.set(0, 1, 0), -torsoYaw);
+    if (this.rig.rest) this.tmp.applyAxisAngle(this.pivot.set(1, 0, 0), -this.rig.rest.lean);
+    const w = this.torso.localToWorld(this.tmp);
+    return { x: w.x, y: w.y, z: w.z };
   }
 }
 
@@ -216,7 +320,8 @@ export class MechView {
     this.suit = new Suit(def, paint ?? def.paint);
     this.root = this.suit.root;
     this.root.traverse((o) => {
-      if (o instanceof THREE.Mesh) o.castShadow = true; // the sun's shadow; suits don't receive it
+      // The sun's shadow; suits don't receive it, and flames don't cast one.
+      if (o instanceof THREE.Mesh) o.castShadow = o.name !== "flame";
     });
     scene.add(this.root);
 
@@ -272,6 +377,21 @@ export class MechView {
     this.suit.fired();
   }
 
+  /** Feet that came down in the last update, for sound and dust. */
+  get footfalls(): readonly Footfall[] {
+    return this.suit.gait.footfalls;
+  }
+
+  /** How far the suit's own motion lifts or drops the pilot right now, m. */
+  get bob(): number {
+    return this.suit.gait.bob;
+  }
+
+  /** A muzzle position from the simulation, moved to the barrel as drawn. */
+  asDrawn(p: Vec, torsoYaw: number): Vec {
+    return this.suit.asDrawn(p, torsoYaw);
+  }
+
   setVisible(v: boolean): void {
     this.suit.body.visible = v;
   }
@@ -290,29 +410,35 @@ export class MechView {
     (this.shadow.material as THREE.Material).dispose();
   }
 
-  update(prev: MechState, curr: MechState, alpha: number, frameDt: number, groundY: number): void {
+  update(
+    prev: MechState,
+    curr: MechState,
+    alpha: number,
+    frameDt: number,
+    groundAt: (x: number, z: number) => number,
+  ): void {
     const x = prev.pos.x + (curr.pos.x - prev.pos.x) * alpha;
     const y = prev.pos.y + (curr.pos.y - prev.pos.y) * alpha;
     const z = prev.pos.z + (curr.pos.z - prev.pos.z) * alpha;
     const def = getMechDef(curr.defId);
-    const lost = legsLost(curr);
+    const groundY = groundAt(x, z);
 
-    this.root.position.set(x, lost >= 2 ? y - 2.2 : y, z);
+    this.root.position.set(x, y, z);
     if (!curr.destroyed) {
       this.suit.pose(
         {
-          speed: curr.speed,
+          pos: { x, y, z },
           grounded: curr.grounded,
+          jetting: curr.jetting,
+          groundAt,
+          lost: [curr.zones.left_leg.structure <= 0, curr.zones.right_leg.structure <= 0],
           legYaw: lerpAngle(prev.legYaw, curr.legYaw, alpha),
           torsoYaw: lerpAngle(prev.legYaw + prev.torsoTwist, curr.legYaw + curr.torsoTwist, alpha),
           pitch: prev.torsoPitch + (curr.torsoPitch - prev.torsoPitch) * alpha,
           heatFraction: curr.heat / heatCapacity(def.heatSinks),
         },
         frameDt,
-        lost,
       );
-      if (lost === 1)
-        this.suit.torso.rotation.z = curr.zones.left_leg.structure <= 0 ? 0.08 : -0.08;
     }
 
     this.shadow.position.set(x, groundY + 0.06, z);
@@ -360,7 +486,7 @@ export class MechView {
       t.rotation.x = e * 1.25;
       t.position.y = -e * 3.2 * this.suit.def.scale;
       t.position.z = e * 1.5;
-      this.suit.rig.hips[0].rotation.x = this.suit.rig.hips[1].rotation.x = 0;
+      this.suit.settleLegs(Math.min(1, frameDt * 6));
     }
   }
 

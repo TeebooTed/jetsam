@@ -3,6 +3,7 @@
 
 import * as THREE from "three";
 import { OrbitControls } from "three/examples/jsm/controls/OrbitControls.js";
+import { getMechDef } from "@steelmerc/shared";
 import { initSuitKit } from "./render/suits/kit";
 import { preloadSuitModels } from "./render/suits/gltf";
 import { SUITS } from "./render/suits";
@@ -60,8 +61,8 @@ const suits = shown.map((id, i) => {
 const meshes = suits.reduce((n, { s }) => n + s.meshCount, 0);
 document.getElementById("stats")!.textContent = `${meshes} meshes for ${suits.length} suits`;
 
-const state = { walk: false, twist: false, heat: 0 };
-const toggle = (id: "walk" | "twist") => {
+const state = { walk: false, run: false, twist: false, heat: 0 };
+const toggle = (id: "walk" | "run" | "twist") => {
   const btn = document.getElementById(id)!;
   btn.addEventListener("click", () => {
     state[id] = !state[id];
@@ -69,6 +70,7 @@ const toggle = (id: "walk" | "twist") => {
   });
 };
 toggle("walk");
+toggle("run");
 toggle("twist");
 document
   .getElementById("fire")!
@@ -94,11 +96,9 @@ function frame(): void {
   const t = clock.elapsedTime;
   for (const { s, tag } of suits) {
     // Yaw 0 faces −z, toward the default camera.
-    s.pose(
+    s.walkInPlace(
       {
-        speed: state.walk ? 6 : 0,
-        grounded: true,
-        legYaw: 0,
+        speed: state.run ? getMechDef(s.def.id).topSpeed : state.walk ? 5 : 0,
         torsoYaw: state.twist ? Math.sin(t * 0.8) * 1.2 : 0,
         pitch: state.twist ? Math.sin(t * 0.6) * 0.3 : 0,
         heatFraction: state.heat,

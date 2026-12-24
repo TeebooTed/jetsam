@@ -33,6 +33,17 @@ steelmerc/
 - From M4: the client predicts its own mech, reconciles with server snapshots, and interpolates other mechs 100 ms in the past.
 - HUD in HTML/CSS layered over the canvas.
 
+### How suits move
+
+`packages/client/src/render/gait.ts` turns a mech's simulated position into leg and body motion. It is presentation only: speeds, jump height, hit boxes and netcode don't depend on it.
+
+- A planted foot stays at one spot on the ground until it lifts off, and the leg is solved back from it (two-bone IK).
+- Step length follows speed, leg length and tonnage. Once a step is longer than the legs can cover, the walk becomes a run with both feet off the ground.
+- The hips sit on a spring that keeps the falling speed at touchdown, so a landing crouches as deep as the fall was fast.
+- Footstep sounds, dust and the cockpit's bob come from the same footfalls.
+
+Tune it with **Walk** and **Run** in `/suits.html`. Its tests are in `packages/client/test`.
+
 ## Server (from M4)
 
 - Colyseus room per match, authoritative, 20 ticks per second.
