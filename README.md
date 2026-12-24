@@ -23,7 +23,7 @@ Three open-source games you host yourself. Your progress is kept in your own [So
 
 Mech combat, alone, online or in a party with friends. Manage your heat, pick your shots, and aim for the parts that matter. New pilots get a two-minute training course.
 
-<img src="docs/media/steelmerc.webp" width="100%" alt="A blue and white mech strides and jumps across a dusty plain, trading fire with other mechs beside a crashed ship">
+<img src="docs/media/steelmerc.webp" width="100%" alt="A blue and white mech walks, breaks into a run and leaps on its jump jets past other mechs and a crashed ship">
 
 <img src="docs/media/mechs.webp" width="100%" alt="The four mechs: Gull, light, 25 tons; Corsair, medium, 45 tons; Breakwater, heavy, 70 tons; Kraken, assault, 95 tons">
 
@@ -46,7 +46,7 @@ Run, jump, slide and strike through the back alleys at night, with a new daily t
 </tr>
 <tr>
 <td align="center"><img src="docs/media/popblock.webp" width="100%" alt="PopBlock: rows of blocks burst as the combo climbs to five times"></td>
-<td align="center"><img src="docs/media/alleyrunner.webp" width="100%" alt="AlleyRunner: a runner slides over trash cans and knocks out a giant rat in a neon-lit alley"></td>
+<td align="center"><img src="docs/media/alleyrunner.webp" width="100%" alt="AlleyRunner: a runner sprints over trash cans, slides under a pipe, jumps crates and knocks out a giant rat and a thug in a neon-lit alley"></td>
 </tr>
 </table>
 
