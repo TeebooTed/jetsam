@@ -1,3 +1,6 @@
+// Copyright 2026 nDessk
+// SPDX-License-Identifier: Apache-2.0
+
 // Alley Runner service worker: offline play once the game has been opened online.
 // The game (page, scripts, icon) is cached as it loads. The server, login and leaderboard are
 // never cached: they need the network, and the game falls back to guest Endless runs without them.
@@ -35,8 +38,11 @@ self.addEventListener("fetch", (e) => {
     e.respondWith(
       fetch(e.request)
         .then((res) => {
-          const copy = res.clone();
-          caches.open(CACHE).then((c) => c.put("./index.html", copy));
+          // Never keep an error page (the game was removed from the port, say) as the offline copy.
+          if (res.ok) {
+            const copy = res.clone();
+            caches.open(CACHE).then((c) => c.put("./index.html", copy));
+          }
           return res;
         })
         .catch(() => caches.match("./index.html")),
