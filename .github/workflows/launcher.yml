@@ -16,7 +16,9 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        os: [windows-latest, macos-latest, ubuntu-latest]
+        # The Mac app is universal, so an Intel machine builds it for both kinds of Mac. GitHub often has
+        # no Apple chip machine (macos-latest) free, and cancels the job after 15 minutes.
+        os: [windows-latest, macos-26-intel, ubuntu-latest]
     runs-on: ${{ matrix.os }}
     timeout-minutes: 25
     defaults:
