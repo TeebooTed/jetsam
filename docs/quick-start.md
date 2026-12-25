@@ -14,7 +14,7 @@ Pick how you want to run Jetsam. Both are free and come with Steelmerc, PopBlock
 
 ### 1. Start it
 
-You need [Docker](https://docs.docker.com/get-started/get-docker/) with Compose, and git.
+You need [Docker](https://docs.docker.com/get-started/get-docker/) with Compose, and git. A PC or home server works. So should a Raspberry Pi with a 64-bit system, though so far that version has only been tried under emulation on a PC.
 
 ```bash
 git clone https://github.com/TeebooTed/jetsam
@@ -39,7 +39,7 @@ echo "JETSAM_BIND=0.0.0.0" >> .env
 docker compose up -d
 ```
 
-Then open `http://your-server:8080` from another computer. Everyone can play as a guest this way. Logging in with a pod from other computers also needs https: see [Letting other machines in](self-hosting.md#letting-other-machines-in).
+Then open `http://your-server:8080` from another computer. Everyone can play as a guest this way. Logging in with a pod from other computers also needs an https address for the hub and another for the pod server, through a reverse proxy such as Caddy, Traefik or Nginx. [Letting other machines in](self-hosting.md#letting-other-machines-in) has the settings.
 
 ### 4. Keep your saves in a pod
 
