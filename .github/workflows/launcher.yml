@@ -52,6 +52,18 @@ jobs:
           sudo apt-get update -q
           sudo apt-get install -y -q ./release/Jetsam-Linux.deb xvfb
           JETSAM_APP="$(readlink -f "$(command -v jetsam)")" xvfb-run -a -s "-screen 0 1400x1000x24" npm test
+      # Then update that copy to a pretend newer version, served from this machine.
+      - name: Update an installed copy
+        if: runner.os != 'macOS'
+        run: |
+          npx electron-builder --publish never ${{ runner.os == 'Linux' && '--linux AppImage' || '--win nsis' }} -c.extraMetadata.version=99.0.0 -c.directories.output=release-next
+          export JETSAM_NEXT=release-next
+          if [ "$RUNNER_OS" = Windows ]; then
+            JETSAM_APP="$(cygpath -w "$(find "$LOCALAPPDATA/Programs" -maxdepth 2 -name Jetsam.exe | head -1)")" npm run test-update
+          else
+            mkdir installed && cp release/Jetsam-Linux.AppImage installed/ && chmod +x installed/Jetsam-Linux.AppImage
+            APPIMAGE_EXTRACT_AND_RUN=1 JETSAM_APP="$PWD/installed/Jetsam-Linux.AppImage" xvfb-run -a -s "-screen 0 1400x1000x24" npm run test-update
+          fi
       - uses: actions/upload-artifact@v4
         if: always()
         with:
@@ -62,6 +74,8 @@ jobs:
             launcher/release/Jetsam-Mac.dmg
             launcher/release/Jetsam-Linux.deb
             launcher/release/Jetsam-Linux.AppImage
+            launcher/release/latest.yml
+            launcher/release/latest-linux.yml
             launcher/shots/*.png
   release:
     if: github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main'
@@ -74,11 +88,12 @@ jobs:
       - uses: actions/download-artifact@v4
         with:
           path: built
-      # The tag is made when a person publishes the draft.
+      # The tag is made when a person publishes the draft. Installed copies find the update through
+      # latest*.yml, which hold the checksums. GitHub adds the list of changes to the notes.
       - run: |
           v=$(jq -r .version launcher/package.json)
-          gh release create "launcher-v$v" --draft --target "$GITHUB_SHA" --title "Jetsam $v" \
+          gh release create "launcher-v$v" --draft --generate-notes --target "$GITHUB_SHA" --title "Jetsam $v" \
             --notes "Desktop app for Windows, Mac and Linux. It isn't signed yet, so Windows and Mac warn before opening it: see launcher/README.md." \
-            built/*/release/Jetsam-*
+            built/*/release/Jetsam-* built/*/release/latest*.yml
         env:
           GH_TOKEN: ${{ github.token }}

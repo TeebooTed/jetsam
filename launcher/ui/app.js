@@ -91,7 +91,40 @@ function render() {
     }
   }
   renderBar();
+  renderUpdate();
 }
+
+function renderUpdate() {
+  const { on, available, phase, percent, installs } = state.update;
+  $("#updates-on input").checked = on;
+  $("#update").hidden = !available;
+  if (!available) return;
+  const text = {
+    idle: `Jetsam ${available} is out. ${installs ? "Jetsam will restart to update." : "Download it and install it over this one."} Your games and progress stay.`,
+    downloading: `Downloading Jetsam ${available}. You can keep playing.`,
+    ready: `Jetsam ${available} is ready. It installs when you restart or close Jetsam.`,
+    failed: `Jetsam ${available} couldn't update itself. Download it and install it over this one.`,
+  }[phase];
+  // Only on a change, so a screen reader doesn't repeat it with every percent.
+  if ($("#update-text").textContent !== text) $("#update-text").textContent = text;
+  $("#update-now").disabled = phase === "downloading";
+  $("#update-now").textContent = {
+    idle: installs ? "Update now" : "Get the update",
+    downloading: `${percent}%`,
+    ready: "Restart now",
+    failed: "Get the update",
+  }[phase];
+}
+window.jetsam.onUpdate((update) => {
+  state.update = update;
+  renderUpdate();
+});
+$("#update-now").addEventListener("click", () => window.jetsam.update());
+$("#whats-new").addEventListener("click", () => window.jetsam.whatsNew());
+$("#updates-on input").addEventListener("change", async (e) => {
+  state = await window.jetsam.updatesOn(e.target.checked);
+  renderUpdate();
+});
 
 async function finish(ids) {
   state = await window.jetsam.add(ids);

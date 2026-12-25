@@ -5,7 +5,7 @@
   "author": "nDessk",
   "description": "Jetsam: a self-hostable port for games whose saves live in the player's own Solid pod.",
   "scripts": {
-    "build": "node scripts/bundle.mjs && node scripts/build.mjs",
+    "build": "node scripts/bundle.mjs && node scripts/licenses.mjs && node scripts/build.mjs",
     "build:pages": "node scripts/build.mjs",
     "check": "node scripts/check.mjs",
     "test": "node --test test/*.test.mjs",

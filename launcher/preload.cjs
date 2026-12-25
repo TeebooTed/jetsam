@@ -8,4 +8,8 @@ contextBridge.exposeInMainWorld("jetsam", {
   add: (ids) => ipcRenderer.invoke("add", ids),
   remove: (id) => ipcRenderer.invoke("remove", id),
   play: (id) => ipcRenderer.invoke("play", id),
+  update: () => ipcRenderer.invoke("update"),
+  whatsNew: () => ipcRenderer.invoke("whats-new"),
+  updatesOn: (on) => ipcRenderer.invoke("updates-on", on),
+  onUpdate: (fn) => ipcRenderer.on("update", (_e, update) => fn(update)),
 });

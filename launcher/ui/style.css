@@ -45,6 +45,12 @@ button.quiet { padding: 14px 10px; border-color: transparent; color: var(--muted
 #pods[hidden] { display: none; }
 #pods p { max-width: 75ch; margin: 8px 0 10px; color: var(--muted); font-size: 15px; }
 #pods a { color: var(--cyan); }
+#update { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 14px; margin-bottom: 26px; padding: 14px 18px; border: 1px solid var(--amber); border-radius: 6px; background: var(--panel); }
+#update[hidden] { display: none; }
+#update p { flex: 1 1 320px; margin: 0; }
+#update-now { min-width: 130px; }
+#updates-on { display: flex; align-items: flex-start; gap: 10px; max-width: 80ch; margin-top: 26px; color: var(--muted); font-size: 14px; cursor: pointer; }
+#updates-on input { flex: none; width: 18px; height: 18px; margin: 2px 0 0; accent-color: var(--amber); }
 footer { position: sticky; bottom: 0; display: flex; justify-content: center; gap: 14px; padding: 16px 32px; background: rgba(5, 7, 13, 0.94); border-top: 1px solid var(--line); }
 footer[hidden] { display: none; }
 #add { min-width: 220px; }

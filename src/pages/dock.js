@@ -59,6 +59,7 @@ function row(g, ...actions) {
     el("div", { className: "row__text" },
       el("h4", { textContent: g.name }),
       el("p", { textContent: g.summary }),
+      g.update && el("p", { className: "fresh", textContent: "Update available" }),
       el("p", { className: "hint" }, `Version ${g.version} · `, from, g.source?.commit ? ` at ${g.source.commit.slice(0, 7)}` : ""),
     ),
     el("div", { className: "row__do" }, ...actions),
@@ -86,13 +87,21 @@ function removeButton(g) {
 function render() {
   $("#unlock").hidden = state.owner;
   $("#github-block").hidden = !state.owner;
+  const u = state.update;
+  $("#update").hidden = !u;
+  if (u)
+    $("#update").replaceChildren(
+      el("p", {}, `Jetsam ${u.version} is out. This port runs ${u.current}. `, el("a", { href: u.url, rel: "noreferrer", textContent: "What's new" })),
+      el("p", { className: "hint" }, "To update, run this in the folder you started the port from. Games, keys and saves stay."),
+      el("pre", { tabIndex: 0, textContent: u.command }),
+    );
   $("#docked").replaceChildren(
     ...(state.games.length
       ? state.games.map((g) =>
           row(
             g,
             el("a", { className: "btn btn--primary btn--sm", href: `/play/${g.id}/`, textContent: "Play" }),
-            state.owner && g.source && button("Check for update", "ghost", (e) => void run(e.target, "Checking…", () => inspect(sourceLink(g.source)))),
+            state.owner && g.source && button(g.update ? "See the update" : "Check for update", "ghost", (e) => void run(e.target, "Checking…", () => inspect(sourceLink(g.source)))),
             state.owner && removeButton(g),
           ),
         )

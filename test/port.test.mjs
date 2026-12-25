@@ -4,10 +4,12 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { parseProviders, settings, startPort } from "../server/port.mjs";
-import { fakeGitHub, starterZip, tempDir } from "./helpers.mjs";
+import { Updates } from "../server/updates.mjs";
+import { SHA, fakeGitHub, starterZip, tempDir } from "./helpers.mjs";
 
 async function open(t, env = {}) {
-  const gh = fakeGitHub({ "https://codeload.github.com/ana/tide/zip/HEAD": starterZip({ name: "<b>Tide</b>" }) });
+  const routes = { "https://codeload.github.com/ana/tide/zip/HEAD": starterZip({ name: "<b>Tide</b>" }) };
+  const gh = fakeGitHub(routes);
   const cfg = {
     ...settings({ JETSAM_DATA: tempDir(t), JETSAM_PASSWORD: "open sesame", JETSAM_CATALOG: new URL("../src/catalog", import.meta.url).pathname, ...env }),
     port: 0, host: "127.0.0.1",
@@ -23,7 +25,7 @@ async function open(t, env = {}) {
     if (set) cookie = set.split(";")[0];
     return { status: res.status, body: await res.json(), set };
   };
-  return { get, post };
+  return { get, post, port, routes, asked: gh.asked };
 }
 
 test("only the owner can change the games", async (t) => {
@@ -104,4 +106,52 @@ test("a shipped game's own server is reachable only where it should be", async (
   assert.equal((await get("/play/alleyrunner/api/me")).status, 404, "another game that isn't added");
   await post("remove", { id: "popblock" });
   assert.equal((await get("/play/popblock/api/me")).status, 404);
+});
+
+test("the owner, and nobody else, hears about a newer Jetsam and changed games", async (t) => {
+  const { post, get, routes, port } = await open(t);
+  const state = async () => (await get("/hub/state")).json();
+  await post("login", { password: "open sesame" });
+  const found = await post("inspect", { link: "https://github.com/ana/tide" });
+  await post("confirm", { key: found.body.key });
+
+  const api = "https://api.github.com/repos";
+  routes[`${api}/TeebooTed/jetsam/releases/latest`] = Buffer.from('{"tag_name":"launcher-v99.0.0"}');
+  routes[`${api}/ana/tide/commits/HEAD`] = Buffer.from(SHA);
+  await port.updates.check();
+  let s = await state();
+  assert.equal(s.update.version, "99.0.0");
+  assert.equal(s.update.url, "https://github.com/TeebooTed/jetsam/releases/tag/launcher-v99.0.0");
+  assert.equal(s.games[0].update, undefined, "the same commit isn't news");
+
+  routes[`${api}/ana/tide/commits/HEAD`] = Buffer.from("b".repeat(40));
+  await port.updates.check();
+  s = await state();
+  assert.equal(s.games[0].update, true);
+  assert.match(await (await get("/metrics")).text(), /of="jetsam"} 1\njetsam_updates_available{of="games"} 1/);
+  const visitor = await (await get("/hub/state", { cookie: "" })).json();
+  assert.equal(visitor.update, undefined);
+  assert.equal(visitor.games[0].update, undefined);
+
+  // GitHub being away changes nothing.
+  for (const url of Object.keys(routes)) if (url.startsWith(api)) delete routes[url];
+  await port.updates.check();
+  assert.equal((await state()).update.version, "99.0.0");
+});
+
+test("a game from a release file is new when that file is newer than the copy here", () => {
+  const entry = { id: "tide", from: "github", addedAt: "2026-12-24T00:00:00.000Z", source: { via: "release", commit: null } };
+  const updates = new Updates({ library: null });
+  assert.equal(updates.game(entry), false);
+  updates.games.set("tide", { changedAt: Date.parse("2026-12-23") });
+  assert.equal(updates.game(entry), false);
+  updates.games.set("tide", { changedAt: Date.parse("2026-12-25") });
+  assert.equal(updates.game(entry), true);
+});
+
+test("update checks can be switched off", async (t) => {
+  const { port, asked, get } = await open(t, { JETSAM_UPDATE_CHECK: "off" });
+  await port.updates.check();
+  assert.deepEqual(asked, []);
+  assert.ok(!(await (await get("/metrics")).text()).includes("jetsam_updates"));
 });

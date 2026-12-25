@@ -27,6 +27,9 @@
 .row__text h4{color:var(--key,var(--text))}
 .row__text p{color:var(--muted);font-size:16px;margin-top:4px}
 .row__text p.hint{font-size:14px}
+.row__text p.fresh{color:var(--amber);font-size:14px;font-weight:600}
+#update{margin-bottom:20px;border-color:var(--amber)}
+#update pre{margin:10px 0 0;padding:14px;overflow:auto;background:var(--void);border-radius:4px;font:400 14px/1.5 var(--mono)}
 .row__do{display:flex;flex-wrap:wrap;gap:10px}
 .panel .row__do{margin-top:18px}
 .panel .row__do:empty{display:none}

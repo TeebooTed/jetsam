@@ -13,6 +13,11 @@
       <span id="version"></span>
     </header>
     <main>
+      <section id="update" aria-label="New version" hidden>
+        <p id="update-text" role="status"></p>
+        <button id="whats-new" class="quiet">What's new</button>
+        <button id="update-now" class="primary"></button>
+      </section>
       <h1 id="title"></h1>
       <p id="lede"></p>
       <div id="games"></div>
@@ -22,6 +27,7 @@
         <p>Here, progress stays on this computer. A Solid pod is a personal data store you control, on your own server or with a provider you choose. Play through a Jetsam hub, which you can run at home, and your saves go in your pod. Hubs have leaderboards and online matches too.</p>
         <a href="https://solidproject.org/get_a_pod" target="_blank" rel="noreferrer">Get a Solid pod</a>
       </aside>
+      <label id="updates-on"><input type="checkbox" /> Tell me about new versions. Once a day, Jetsam asks GitHub for the latest version number and sends nothing about you or your games.</label>
     </main>
     <footer id="bar" hidden><button id="add" class="primary"></button><button id="skip"></button></footer>
     <script type="module" src="app.js"></script>

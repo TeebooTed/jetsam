@@ -15,7 +15,7 @@ on the first screen, and play from a library. It works with no internet and no a
 - All the games ship inside the installer (`games/`), so "adding" one just switches it on.
 - Each game runs in its own window with its own storage. It can't reach the launcher, the computer,
   another game, or the internet.
-- The list of added games is one file, `library.json`, in the app's data folder. Nothing is sent anywhere.
+- The list of added games is one file, `library.json`, in the app's data folder. It is never sent anywhere.
 - Uninstalling keeps saved progress. Removing a game asks whether to delete its progress.
 
 Not included: online matches, leaderboards, and Solid login or pod saves. Those need the game
@@ -50,4 +50,17 @@ The installers aren't signed, so systems warn about them:
 - **Mac:** blocked at first. System Settings → Privacy & Security → Open Anyway. Fixed by an Apple
   Developer account (signing and notarizing).
 
-There are no automatic updates: a new version means running the new installer over the old one.
+## Updates
+
+Once a day, unless the player switches it off, the app asks GitHub for the newest release's version
+number. That is the only thing it uses the internet for. When there is one, a notice appears:
+
+- **Windows and the AppImage** update in one click. The download is checked against the SHA-512 in the
+  release's `latest.yml` or `latest-linux.yml`, so every release needs those files.
+- **Mac and .deb** open the release page. A Mac only lets signed apps replace themselves, and a .deb
+  needs the computer's password.
+
+Until the app is signed, anyone who can publish a release here can update everyone's copy. Keep
+two-factor sign-in on for the GitHub account.
+
+`npm run test-update` updates a real copy to a newer build; the workflow shows how.

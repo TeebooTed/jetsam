@@ -30,6 +30,8 @@ Put these in a `.env` file beside `compose.yaml`.
 | `JETSAM_BIND` | `127.0.0.1` | Which of this machine's addresses to open the ports on. `0.0.0.0` lets the whole network in |
 | `JETSAM_PASSWORD` | Made on first start | Password for adding and removing games |
 | `JETSAM_GAMES` | All three | Games to add on the very first start, such as `popblock`. Leave it empty for none |
+| `JETSAM_UPDATE_CHECK` | On | `off` stops the daily question to GitHub about new versions |
+| `JETSAM_IMAGE` | None | Use a ready-made image instead of building: see [Updating by itself](#updating-by-itself) |
 | `JETSAM_NAME` | `Jetsam` | Your port's name, shown on the status page |
 
 ## Letting other machines in
@@ -62,9 +64,23 @@ The https setup hasn't been tested end to end yet; the localhost setup has.
 
 ## Looking after it
 
-- **Update:** `git pull && docker compose up -d --build`. Added games, keys and pods stay.
+- **Update:** `git pull && docker compose up -d --build`. Added games, keys and pods stay. **Add games** shows its owner when a new Jetsam is out, or a game added from GitHub has changed. Added games change only when you approve it.
 - **Back up:** the `jetsam-data` volume (added games, each game's signing key, the leaderboards) and the `pod-data` volume (everyone's pods). Without its signing key, a game rejects the saves it signed earlier.
-- **Monitor:** `/healthz` for uptime checks and `/metrics` for Prometheus. `/status/` shows the same to people. All of it is counts, never names.
+- **Monitor:** `/healthz` for uptime checks and `/metrics` for Prometheus. `/status/` shows the same to people. All of it is counts, never names. `jetsam_updates_available` turns 1 when a new Jetsam is out.
+
+## Updating by itself
+
+Each release also comes as a ready-made image for amd64 and arm64, with the same version number as the desktop app. Put this in `.env`:
+
+```
+JETSAM_IMAGE=ghcr.io/teebooted/jetsam:latest
+```
+
+Then `docker compose pull && docker compose up -d` updates the hub without building anything. To have that happen on a schedule, point whatever you already use for your other containers at it. Jetsam doesn't update itself, because that would need control of Docker on your machine.
+
+- `:latest` follows every release. A number, such as `:0.1.4`, stays put.
+- Back up the two volumes above first, or on a schedule of their own.
+- Run `git pull` now and then as well: `compose.yaml` and the pod server's version come from there.
 
 ## Without Docker
 

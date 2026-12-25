@@ -4,7 +4,7 @@
 services:
   jetsam:
     build: .
-    image: jetsam:local
+    image: ${JETSAM_IMAGE:-jetsam:local}
     restart: unless-stopped
     # Sharing the pod server's network lets "localhost:3000" mean the same thing to your browser
     # and to the games' servers, which both have to reach the pod at one address.
@@ -13,6 +13,7 @@ services:
     environment:
       JETSAM_PORT: ${JETSAM_PORT:-8080}
       JETSAM_ORIGIN: ${JETSAM_ORIGIN:-http://localhost:${JETSAM_PORT:-8080}}
+      JETSAM_UPDATE_CHECK: ${JETSAM_UPDATE_CHECK:-on}
       JETSAM_NAME: ${JETSAM_NAME:-Jetsam}
       JETSAM_PASSWORD: ${JETSAM_PASSWORD:-}
       JETSAM_GAMES: ${JETSAM_GAMES-steelmerc,popblock,alleyrunner}
