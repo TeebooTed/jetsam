@@ -107,12 +107,19 @@ async function handle(req: IncomingMessage, res: ServerResponse): Promise<void> 
     const session = new Session({ sessionInfo: { sessionId: id, isLoggedIn: false } });
     pending.set(id, session);
     setCookie(res, id);
-    await session.login({
-      oidcIssuer: issuer,
-      redirectUrl: `${cfg.publicOrigin}${cfg.appPath}auth/callback`,
-      clientName: "Alley Runner",
-      handleRedirect: (to: string) => redirect(res, to),
-    });
+    try {
+      await session.login({
+        oidcIssuer: issuer,
+        redirectUrl: `${cfg.publicOrigin}${cfg.appPath}auth/callback`,
+        clientName: "Alley Runner",
+        handleRedirect: (to: string) => redirect(res, to),
+      });
+    } catch (e) {
+      // The provider can't be reached, or this server doesn't trust its certificate.
+      console.error("login failed:", (e as Error).message);
+      pending.delete(id);
+      if (!res.headersSent) redirect(res, `${cfg.appPath}?login_error=login_failed`);
+    }
     return;
   }
 
