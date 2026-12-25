@@ -51,7 +51,7 @@ This holds because each game runs in a sandboxed frame with an origin of its own
 ## Adding, updating and removing
 
 - The port downloads only from GitHub's own hosts, checks sizes, paths and the manifest, and shows the owner the result before adding anything.
-- A game stays at the version that was added. "Check for update" downloads again and asks again.
+- A game stays at the version that was added. Once a day the port asks GitHub whether there is something newer and tells the owner. "Check for update" downloads again and asks again.
 - A game can't take the id of one that ships with Jetsam, or of another game already on the port.
 - Removing a game deletes its files from the port, never anyone's save.
 

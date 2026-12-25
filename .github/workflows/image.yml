@@ -1,0 +1,26 @@
+# Publishes the hub as a ready-made image when a person publishes a release, under the same version.
+name: Image
+on:
+  release:
+    types: [published]
+permissions:
+  contents: read
+  packages: write
+jobs:
+  publish:
+    if: startsWith(github.ref_name, 'launcher-v') && !github.event.release.prerelease
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: docker/setup-qemu-action@v3
+      - uses: docker/setup-buildx-action@v3
+      - run: echo "$GH_TOKEN" | docker login ghcr.io -u "$GITHUB_ACTOR" --password-stdin
+        env:
+          GH_TOKEN: ${{ github.token }}
+      - run: |
+          image=ghcr.io/teebooted/jetsam
+          docker buildx build --push --platform linux/amd64,linux/arm64 --build-arg JETSAM_MADE_BY=image \
+            --label "org.opencontainers.image.source=https://github.com/$GITHUB_REPOSITORY" \
+            --label "org.opencontainers.image.version=${GITHUB_REF_NAME#launcher-v}" \
+            --label org.opencontainers.image.licenses=Apache-2.0 \
+            -t "$image:${GITHUB_REF_NAME#launcher-v}" -t "$image:latest" .

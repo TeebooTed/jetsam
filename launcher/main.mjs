@@ -6,6 +6,8 @@ import { readFile } from "node:fs/promises";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { Library, contentType, readCatalog, resolveInside } from "./library.mjs";
+import { REPO, releasePage } from "./releases.mjs";
+import { Updates } from "./updates.mjs";
 
 const here = dirname(fileURLToPath(import.meta.url));
 const gamesDir = join(here, "games");
@@ -23,6 +25,7 @@ protocol.registerSchemesAsPrivileged([
 ]);
 
 let library;
+let updates;
 let launcher = null;
 const gameWindows = new Map();
 
@@ -130,8 +133,40 @@ function play(id) {
 const state = () => ({
   version: app.getVersion(),
   firstRun: library.added === null,
+  update: updates.state(),
   games: catalog.map((g) => ({ ...g, added: library.has(g.id) })),
 });
+
+// Tests stand in for GitHub with a server on this computer. Nothing else is accepted.
+const testServer = /^http:\/\/127\.0\.0\.1:\d+$/.exec(process.env.JETSAM_UPDATE_SERVER ?? "")?.[0];
+
+/**
+ * Windows installs and the Linux AppImage can replace themselves. A Mac only lets signed apps do
+ * that, and a .deb needs the computer's password, so there the player runs the new installer.
+ */
+const replacesItself = app.isPackaged && (process.platform === "win32" || (process.platform === "linux" && !!process.env.APPIMAGE));
+let updater = null;
+async function fetchUpdate(onPercent) {
+  if (!updater) {
+    updater = (await import("electron-updater")).default.autoUpdater;
+    updater.autoDownload = false;
+    // Every release uses the same file names, so there's no older copy on GitHub to compare with.
+    updater.disableDifferentialDownload = true;
+    // Failures are also thrown; without a listener this event would crash the app.
+    updater.on("error", () => {});
+    if (testServer) updater.setFeedURL({ provider: "generic", url: testServer });
+  }
+  updater.removeAllListeners("download-progress");
+  updater.on("download-progress", (p) => onPercent(p.percent));
+  // Look again now: a newer version may have come out since the notice appeared.
+  const found = await updater.checkForUpdates();
+  if (!found?.isUpdateAvailable) throw new Error("the release has no update for this system");
+  await updater.downloadUpdate(); // checks the file against the release's checksum
+}
+function installUpdate() {
+  app.releaseSingleInstanceLock(); // the new version can start before this one has gone
+  updater.quitAndInstall(true, true);
+}
 
 /** Only the launcher page may call these. */
 function handle(name, fn) {
@@ -143,6 +178,7 @@ function handle(name, fn) {
 handle("state", state);
 handle("add", (ids) => {
   if (Array.isArray(ids)) library.add(ids);
+  void updates.check(); // the first run waits until the player has seen the setting
   return state();
 });
 handle("play", (id) => play(id));
@@ -166,6 +202,19 @@ handle("remove", async (id) => {
   library.remove(id);
   return state();
 });
+handle("updates-on", (on) => {
+  void updates.turn(on === true);
+  return state();
+});
+handle("update", async () => {
+  const { available, phase, installs } = updates.state();
+  if (phase === "ready") return installUpdate();
+  if (!available) return;
+  if (!installs || phase === "failed") return shell.openExternal(releasePage(available));
+  // Don't close a game that was opened while this was downloading.
+  if ((await updates.download()) && gameWindows.size === 0) installUpdate();
+});
+handle("whats-new", () => shell.openExternal(updates.state().available ? releasePage(updates.state().available) : `${REPO}/releases`));
 
 if (!app.requestSingleInstanceLock()) app.quit();
 else {
@@ -179,7 +228,19 @@ else {
   void app.whenReady().then(() => {
     if (process.platform !== "darwin") Menu.setApplicationMenu(null);
     library = new Library(join(app.getPath("userData"), "library.json"), catalog);
+    // The launcher's own pages stay off the network, so this one question goes through a session of its own.
+    const github = session.fromPartition("updates");
+    updates = new Updates({
+      file: join(app.getPath("userData"), "updates.json"),
+      version: app.getVersion(),
+      fetchFn: (url, options) => github.fetch(url, options),
+      url: testServer && `${testServer}/latest`,
+      install: replacesItself ? fetchUpdate : null,
+      onChange: () => launcher?.webContents.send("update", updates.state()),
+    });
     serve(session.defaultSession, "launcher", join(here, "ui"));
     openLauncher();
+    if (library.added !== null) void updates.check();
+    setInterval(() => library.added !== null && void updates.check(), 3600_000);
   });
 }

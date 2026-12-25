@@ -13,6 +13,7 @@ import { createGzip } from "node:zlib";
 import { Library } from "./library.mjs";
 import { bayKey, between, card, esc, fill, gamesSection, page, playButton, stage } from "./render.mjs";
 import { SERVICE_IDS, Service, matchStats } from "./services.mjs";
+import { Updates } from "./updates.mjs";
 
 const root = fileURLToPath(new URL("..", import.meta.url));
 
@@ -53,6 +54,12 @@ export function parseProviders(text = "") {
   });
 }
 
+const UPDATE_COMMAND = {
+  image: "docker compose pull && docker compose up -d",
+  source: "git pull && docker compose up -d --build",
+  npm: "git pull && npm ci && npm run build  # then start it again",
+};
+
 export function settings(env = process.env) {
   const port = Number(env.JETSAM_PORT ?? 8080);
   return {
@@ -65,6 +72,9 @@ export function settings(env = process.env) {
     password: env.JETSAM_PASSWORD || null,
     preinstall: (env.JETSAM_GAMES ?? "").split(",").map((s) => s.trim()).filter(Boolean),
     providers: parseProviders(env.JETSAM_PROVIDERS),
+    updateCheck: !/^(off|no|false|0)$/i.test(env.JETSAM_UPDATE_CHECK ?? ""),
+    /** How this copy was made, for the right update command. The Dockerfile sets it. */
+    madeBy: Object.hasOwn(UPDATE_COMMAND, env.JETSAM_MADE_BY ?? "") ? env.JETSAM_MADE_BY : "npm",
     /** First of the ports the games' own servers use on 127.0.0.1: two each. */
     internalPort: Number(env.JETSAM_INTERNAL_PORT ?? 3102),
   };
@@ -84,6 +94,7 @@ export async function startPort(cfg, { fetchFn, log = console.log } = {}) {
   mkdirSync(cfg.dataDir, { recursive: true });
   const startedAt = Date.now();
   const library = new Library({ ...cfg, fetchFn, log });
+  const updates = new Updates({ library, on: cfg.updateCheck, fetchFn, log });
   const services = Object.fromEntries(
     SERVICE_IDS.map((id, i) => [id, new Service({
       id, log, dataDir: cfg.dataDir, origin: cfg.origin, providers: cfg.providers,
@@ -184,7 +195,12 @@ export async function startPort(cfg, { fetchFn, log = console.log } = {}) {
   const about = ({ dir, service, ...g }) => ({ ...g, online: service ? services[g.id].running : undefined });
   const dockState = (req) => ({
     owner: signedIn(req),
-    games: library.list().map(about),
+    // Only the owner can act on these, so only the owner is told.
+    ...(signedIn(req) && updates.jetsam() && { update: { ...updates.jetsam(), current: updates.version, command: UPDATE_COMMAND[cfg.madeBy] } }),
+    games: library.list().map((g) => ({
+      ...about(g),
+      ...(signedIn(req) && updates.game(library.state.games.find((e) => e.id === g.id)) && { update: true }),
+    })),
     available: library.available().map(about),
     soon: soon.map((g) => ({ name: g.name })),
   });
@@ -252,6 +268,11 @@ export async function startPort(cfg, { fetchFn, log = console.log } = {}) {
     return [
       "# HELP jetsam_uptime_seconds Time since the hub started.", "# TYPE jetsam_uptime_seconds gauge",
       `jetsam_uptime_seconds ${p.uptimeSeconds}`,
+      ...(cfg.updateCheck
+        ? ["# HELP jetsam_updates_available Newer versions found, of Jetsam and of games added from GitHub.", "# TYPE jetsam_updates_available gauge",
+          `jetsam_updates_available{of="jetsam"} ${updates.jetsam() ? 1 : 0}`,
+          `jetsam_updates_available{of="games"} ${library.state.games.filter((e) => updates.game(e)).length}`]
+        : []),
       "# HELP jetsam_game_info Games added to this port.", "# TYPE jetsam_game_info gauge",
       ...p.games.map((g) => `jetsam_game_info{game="${label(g.id)}",version="${label(g.version)}"} 1`),
       "# HELP jetsam_game_server_up Whether a game's own server is running.", "# TYPE jetsam_game_server_up gauge",
@@ -389,10 +410,12 @@ export async function startPort(cfg, { fetchFn, log = console.log } = {}) {
   });
   await new Promise((ready, fail) => server.once("error", fail).listen(cfg.port, cfg.host, ready));
   syncServices();
+  updates.start();
   log(`${cfg.name} is open at ${cfg.origin}`);
   return {
-    server, library,
+    server, library, updates,
     async close() {
+      updates.stop();
       for (const s of Object.values(services)) s.stop();
       server.closeAllConnections();
       await new Promise((done) => server.close(done));

@@ -10,6 +10,8 @@ import { dirname, join, sep } from "node:path";
 import { fileURLToPath } from "node:url";
 import { _electron } from "playwright-core";
 import { Library, readCatalog, resolveInside } from "../library.mjs";
+import { isNewer } from "../releases.mjs";
+import { updateServer } from "./update-server.mjs";
 
 const root = join(dirname(fileURLToPath(import.meta.url)), "..");
 const data = mkdtempSync(join(tmpdir(), "jetsam-"));
@@ -44,6 +46,12 @@ await step("an unreadable library file means choosing again; unknown games are d
   assert.deepEqual(new Library(file, catalog).added, ["popblock"]);
 });
 
+await step("versions are compared as numbers", () => {
+  assert.ok(isNewer("0.1.10", "0.1.9") && isNewer("1.0.0", "0.9.9"));
+  assert.ok(!isNewer("0.1.3", "0.1.3") && !isNewer("0.1.3", "0.2.0"));
+});
+
+const github = await updateServer("99.0.0");
 async function start() {
   const app = await _electron.launch({
     ...(process.env.JETSAM_APP ? { executablePath: process.env.JETSAM_APP } : {}),
@@ -54,7 +62,7 @@ async function start() {
       // Windows and Linux test machines have no graphics card; Macs use their own.
       ...((process.env.CI && process.platform !== "darwin") || process.env.JETSAM_SOFTWARE_GL ? ["--use-gl=angle", "--use-angle=swiftshader", "--enable-unsafe-swiftshader"] : []),
     ],
-    env: { ...process.env, JETSAM_USER_DATA: join(data, "user") },
+    env: { ...process.env, JETSAM_USER_DATA: join(data, "user"), JETSAM_UPDATE_SERVER: github.url },
     timeout: 60000,
   });
   const page = await app.firstWindow();
@@ -95,10 +103,20 @@ await step("first run asks which games to add", async () => {
   assert.equal(await run.page.locator("h1").textContent(), "Choose your games");
   assert.deepEqual(await names(run.page), ["Steelmerc", "PopBlock", "AlleyRunner"]);
   assert.equal(await run.page.locator("#pods").isVisible(), false);
+  assert.equal(await run.page.locator("#updates-on input").isChecked(), true);
   await shot(run.page, "choose");
+  assert.deepEqual(github.asked, [], "GitHub isn't asked before the player has seen the setting");
   await run.page.locator(".pick", { hasText: "Steelmerc" }).click();
   await run.page.getByRole("button", { name: "Add 2 games" }).click();
   assert.deepEqual(await names(run.page), ["PopBlock", "AlleyRunner"]);
+});
+
+await step("a new version is announced, and that can be switched off", async () => {
+  const notice = run.page.locator("#update-text", { hasText: "Jetsam 99.0.0 is out" });
+  await notice.waitFor();
+  await shot(run.page, "update");
+  await run.page.locator("#updates-on input").uncheck();
+  await notice.waitFor({ state: "hidden" });
 });
 
 await step("a game opens in its own window, offline, with no access to the launcher", async () => {
@@ -127,6 +145,8 @@ await step("choices and progress are still there after a restart", async () => {
   assert.equal(await run.page.locator("h1").textContent(), "Your games");
   assert.equal(await run.page.locator("#pods").isVisible(), true);
   assert.deepEqual(await names(run.page), ["PopBlock", "AlleyRunner"]);
+  assert.equal(await run.page.locator("#updates-on input").isChecked(), false);
+  assert.deepEqual(github.asked, ["latest"], "at most one question a day");
   const { game } = await play(run, "PopBlock");
   assert.equal(await game.evaluate(() => localStorage.getItem("jetsam-test")), "kept");
   await closeGame(game);
@@ -170,5 +190,6 @@ await step("removing a game can delete its progress", async () => {
 });
 
 await run.app.close();
+github.close();
 rmSync(data, { recursive: true, force: true, maxRetries: 5, retryDelay: 200 });
 console.log("LAUNCHER: PASS");

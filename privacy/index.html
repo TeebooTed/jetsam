@@ -60,6 +60,8 @@
 <p>The game's server uses your pod sign-in to read and write your save. It holds that in memory only, and drops it when you log out, after two hours without activity, or when the port restarts.</p>
 <h3>Added games</h3>
 <p>A game added from GitHub runs in a locked-down frame. It can read and write its own save, and can't see your pod sign-in, your WebID or other games' saves. This port sends no analytics and loads nothing from other companies.</p>
+<h3>Checking for updates</h3>
+<p>Once a day the port itself, not your browser, asks GitHub for the newest versions of Jetsam and of games added from GitHub. It sends nothing about players. The owner can switch this off.</p>
 </div>
       <p class="back"><a class="btn btn--primary" href="/">Back to the port</a></p>
     </div>

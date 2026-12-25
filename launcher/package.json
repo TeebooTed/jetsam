@@ -13,12 +13,16 @@
     "add-game": "node scripts/add-game.mjs",
     "start": "npm run prepare-ui && electron .",
     "test": "npm run prepare-ui && node test/launcher.test.mjs",
+    "test-update": "node test/update.test.mjs",
     "dist": "npm run prepare-ui && electron-builder --publish never"
   },
   "build": {
     "appId": "world.jetsam.launcher",
     "productName": "Jetsam",
-    "publish": [],
+    "publish": {
+      "provider": "generic",
+      "url": "https://github.com/TeebooTed/jetsam/releases/latest/download"
+    },
     "electronLanguages": [
       "en",
       "en-US"
@@ -26,6 +30,8 @@
     "files": [
       "main.mjs",
       "library.mjs",
+      "releases.mjs",
+      "updates.mjs",
       "preload.cjs",
       "ui/**/*",
       "games/**/*",
@@ -95,5 +101,8 @@
     "electron": "45.8.2",
     "electron-builder": "26.18.0",
     "playwright-core": "^1.66.1"
+  },
+  "dependencies": {
+    "electron-updater": "6.8.11"
   }
 }

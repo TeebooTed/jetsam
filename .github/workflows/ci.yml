@@ -44,6 +44,10 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - run: docker build -t jetsam:ci .
+      - uses: docker/setup-qemu-action@v3
+      - uses: docker/setup-buildx-action@v3
+      - name: It builds for arm64 too
+        run: docker buildx build --platform linux/arm64 .
       - name: It starts and runs every game's server
         run: |
           docker run -d --name jetsam -p 8080:8080 -e JETSAM_GAMES=steelmerc,popblock,alleyrunner jetsam:ci
