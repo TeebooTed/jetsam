@@ -72,6 +72,8 @@ echo "JETSAM_BIND=0.0.0.0" >> .env
 
 **No Docker?** [Download the desktop app](https://github.com/TeebooTed/jetsam/releases/latest) for Windows, Mac or Linux. It plays offline and keeps progress on that computer.
 
+**Want each step explained?** The [quick start guide](docs/quick-start.md) goes from here to pods, adding games and fixing common problems.
+
 ## Keep your saves in a pod
 
 <img src="docs/media/saves.webp" width="100%" alt="Steelmerc, PopBlock and AlleyRunner save to your pod, which lives at home on your own disk or with a provider such as solidcommunity.net">
