@@ -15,11 +15,13 @@ services:
       JETSAM_ORIGIN: ${JETSAM_ORIGIN:-http://localhost:${JETSAM_PORT:-8080}}
       JETSAM_UPDATE_CHECK: ${JETSAM_UPDATE_CHECK:-on}
       JETSAM_NAME: ${JETSAM_NAME:-Jetsam}
+      NODE_EXTRA_CA_CERTS: ${JETSAM_CA:+/ca.crt}
       JETSAM_PASSWORD: ${JETSAM_PASSWORD:-}
       JETSAM_GAMES: ${JETSAM_GAMES-steelmerc,popblock,alleyrunner}
       JETSAM_PROVIDERS: ${JETSAM_PROVIDERS:-Home pod=${POD_ORIGIN:-http://localhost:${POD_PORT:-3000}}, solidcommunity.net=https://solidcommunity.net}
     volumes:
       - jetsam-data:/data
+      - ${JETSAM_CA:-/dev/null}:/ca.crt:ro
 
   pod:
     # An exact version, because server/pod/ replaces one of its pages.
@@ -30,8 +32,12 @@ services:
       # The hub's port is published here because it shares this network.
       - "${JETSAM_BIND:-127.0.0.1}:${JETSAM_PORT:-8080}:${JETSAM_PORT:-8080}"
       - "${JETSAM_BIND:-127.0.0.1}:${POD_PORT:-3000}:${POD_PORT:-3000}"
+    environment:
+      # The pod server looks up pods at its own https address, so it needs a private certificate too.
+      NODE_EXTRA_CA_CERTS: ${JETSAM_CA:+/ca.crt}
     volumes:
       - pod-data:/data
+      - ${JETSAM_CA:-/dev/null}:/ca.crt:ro
       - ./server/pod/register.html.ejs:/community-server/templates/identity/password/register.html.ejs:ro
 
 volumes:
