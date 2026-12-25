@@ -32,6 +32,20 @@ async function start() {
   await page.locator(".card").first().waitFor();
   return { app, page };
 }
+const questions = () => server.asked.filter((n) => n === "latest").length;
+const powershell = (command) => execFileSync("powershell", ["-NoProfile", "-Command", command], { encoding: "utf8" });
+/**
+ * Did the new version open by itself? On Linux it asks this server again on its first start.
+ * Windows opens it as if from the desktop, without this test's settings, so look for the program.
+ */
+function reopened(asked, closedAt) {
+  if (!windows) return questions() > asked;
+  const seconds = Math.floor(closedAt / 1000);
+  const found = powershell(
+    `@(Get-Process Jetsam -ErrorAction SilentlyContinue | Where-Object { $_.Path -eq '${executablePath}' -and ([DateTimeOffset]$_.StartTime).ToUnixTimeSeconds() -ge ${seconds} }).Count`,
+  );
+  return Number(found) > 0;
+}
 function stopAll() {
   try {
     if (windows) execFileSync("taskkill", ["/F", "/T", "/IM", basename(executablePath)], { stdio: "ignore" });
@@ -62,7 +76,7 @@ try {
   assert.equal(await page.locator("#version").textContent(), before);
   console.log("PASS  a download that doesn't match its checksum is refused");
 
-  const asked = server.asked.filter((n) => n === "latest").length;
+  const asked = questions();
   // Not Playwright's "close" event: that also waits for the new copy, which shares the old one's output.
   const closed = new Promise((done, fail) => {
     app.process().once("exit", done);
@@ -70,9 +84,9 @@ try {
   });
   await page.getByRole("button", { name: "Update now" }).click();
   await closed;
-  // The new version asks again on its first start, which shows that it opened by itself.
-  for (let i = 0; server.asked.filter((n) => n === "latest").length === asked; i++) {
-    assert.ok(i < 120, "the new version didn't open by itself");
+  const closedAt = Date.now();
+  for (let i = 0; !reopened(asked, closedAt); i++) {
+    if (i === 60) throw new Error(`the new version didn't open by itself. ${windows ? powershell(`Get-Process *Jetsam* | Format-List Path, StartTime, FileVersion; (Get-Item '${executablePath}').VersionInfo.FileVersion`) : ""}`);
     await wait(1000);
   }
   console.log("PASS  one click downloads, installs and reopens");
