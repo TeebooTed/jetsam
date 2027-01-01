@@ -2,12 +2,14 @@
 // SPDX-License-Identifier: Apache-2.0
 
 import * as THREE from "three";
-import { J, Motion, RIG, type MotionInput } from "./motion";
-import { Kit, at, ball, lathe, limb, rbox, ring, shade, toonWith, tube, type V3 } from "./toon";
+import { applyPose, makeFigure, type Build, type Palette } from "./figure";
+import { Motion, type MotionInput } from "./motion";
+import { Kit, at, ball, limb, rbox, ring, shade, tube, type V3 } from "./toon";
 
 /**
  * The people, built in code after the owner's drawings (docs/art/), in a cel-shaded cartoon style
- * with bold outlines (toon.ts):
+ * with bold outlines (toon.ts). Bodies, clothes and faces are sculpted in one piece and bend at the
+ * joints (figure.ts); the colours, caps, chains and props are added here:
  * - "cargo": short messy black hair, a black cap worn backwards, a white ribbed tank top, wide navy
  *   cargo pants with side pockets and a silver wallet chain, chunky white sneakers, a friendly grin;
  * - "joggers" (also the thug): a short textured fade and goatee, shirtless with an athletic build,
@@ -15,7 +17,7 @@ import { Kit, at, ball, lathe, limb, rbox, ring, shade, toonWith, tube, type V3 
  *   sneakers in white, black and red (original, no brand marks), a cool half-lidded look;
  * - the mugger: all black, a knitted balaclava with angry eyes, a hoodie, gloves, cargo pants,
  *   black sneakers with white soles.
- * About 1.9 m tall with a big cartoon head, feet at y = 0, facing +z. One rig and set of moves.
+ * About 1.95 m tall, feet at y = 0, facing +z. One rig and set of moves.
  */
 
 export type RunnerId = "cargo" | "joggers";
@@ -32,8 +34,6 @@ interface Look {
   shoe: number;
   shoeTrim: number;
   sole: number;
-  /** Shoulder and arm width (the athletic build is broader). */
-  build: number;
 }
 const LOOKS: Record<RunnerId | "mugger", Look> = {
   mugger: {
@@ -42,7 +42,6 @@ const LOOKS: Record<RunnerId | "mugger", Look> = {
     shoe: 0x26262c,
     shoeTrim: 0x26262c,
     sole: 0xe8e8e8,
-    build: 1.05,
   },
   cargo: {
     skin: 0xd09a68,
@@ -50,7 +49,6 @@ const LOOKS: Record<RunnerId | "mugger", Look> = {
     shoe: 0xf5f5f0,
     shoeTrim: 0xf5f5f0,
     sole: 0x24262c,
-    build: 1,
   },
   joggers: {
     skin: 0x7a4a2c,
@@ -58,7 +56,6 @@ const LOOKS: Record<RunnerId | "mugger", Look> = {
     shoe: 0xf5f5f0,
     shoeTrim: 0x18191d,
     sole: 0xb8262e,
-    build: 1.14,
   },
 };
 
@@ -71,8 +68,10 @@ const KNIT = 0x34343e;
 const EYE_WHITE = 0xfbf8f0;
 const IRIS = 0x2a1a10;
 
-/** Ribs on the tank top: fine vertical lines. */
-function ribTexture(): THREE.Texture {
+/** Ribs on the tank top: fine vertical lines (one texture for everyone). */
+let ribMap: THREE.Texture | undefined;
+function ribs(): THREE.Texture {
+  if (ribMap) return ribMap;
   const c = document.createElement("canvas");
   c.width = 64;
   c.height = 8;
@@ -84,8 +83,8 @@ function ribTexture(): THREE.Texture {
   const t = new THREE.CanvasTexture(c);
   t.colorSpace = THREE.SRGBColorSpace;
   t.wrapS = t.wrapT = THREE.RepeatWrapping;
-  t.repeat.set(5, 1);
-  return t;
+  t.repeat.set(7, 1);
+  return (ribMap = t);
 }
 
 export interface RunnerModel {
@@ -142,640 +141,127 @@ export function buildRunner(
   id: CharacterId = "cargo",
   opts: { skin?: number; outfit?: string; style?: string } = {},
 ): RunnerModel {
-  const style = id === "thug" ? "joggers" : id;
+  const style: Build = id === "thug" ? "joggers" : id;
   const fit = OUTFIT_COLORS[opts.outfit ?? "standard"] ?? {};
-  const look = {
-    ...LOOKS[style],
-    skin: opts.skin ?? LOOKS[style].skin,
-    pants: fit.pants ?? LOOKS[style].pants,
-    shoe: fit.shoe ?? LOOKS[style].shoe,
-    sole: fit.sole ?? LOOKS[style].sole,
-  };
+  const skin = opts.skin ?? LOOKS[style].skin;
+  const pants = fit.pants ?? LOOKS[style].pants;
+  const shoe = fit.shoe ?? LOOKS[style].shoe;
+  const sole = fit.sole ?? LOOKS[style].sole;
   const cargo = style === "cargo";
   const mugger = style === "mugger";
   const joggers = style === "joggers";
-  const b = look.build;
-  const skin = look.skin;
-  const skinDark = shade(skin, -0.14);
-  const pants = look.pants;
   const fold = shade(pants, -0.22);
-  const sleeve = mugger ? KNIT : skin;
+  const top = mugger ? KNIT : (fit.top ?? TANK);
+  const colors: Palette = {
+    skin,
+    skinDark: shade(skin, -0.42),
+    top,
+    topDark: shade(top, -0.2),
+    pants,
+    fold: shade(pants, -0.14),
+    shoe,
+    trim: LOOKS[style].shoeTrim,
+    accent: joggers ? 0xb8262e : shade(shoe, -0.16),
+    midsole: mugger ? sole : 0xf2f2ee,
+    sole,
+    hair: HAIR,
+    fade: shade(skin, -0.5),
+    hand: 0x1b1b20,
+    white: EYE_WHITE,
+    iris: IRIS,
+    ink: 0x1a0f0b,
+    lip: shade(skin, -0.24),
+    gold: GOLD,
+  };
+  const { root, rig } = makeFigure(style, colors, ribs());
+  const { hips, chest, head, legs, forearms } = rig;
   const kit = new Kit();
 
-  const root = new THREE.Group();
-  /** Everything above the feet bobs and leans with the stride. */
-  const body = new THREE.Group();
-  root.add(body);
-
-  // --- Hips and legs ------------------------------------------------------------------------
-  const hips = new THREE.Group();
-  hips.position.y = RIG.stand;
-  body.add(hips);
-  kit.add(hips, at(ball(0.2), [0, 0.0, 0], [0, 0, 0], [1.05, 0.62, 0.74]), pants);
   if (joggers) {
-    // Elastic waistband and the drawstring.
-    kit.add(
-      hips,
-      at(ring(0.2, 0.028, 18), [0, 0.08, 0], [Math.PI / 2, 0, 0], [1.02, 0.74, 1]),
-      shade(pants, -0.1),
-    );
+    // The drawstring.
     for (const s of [-1, 1]) {
       kit.add(
         hips,
         tube(
           [
-            [s * 0.01, 0.07, 0.15],
-            [s * 0.035, 0.0, 0.158],
-            [s * 0.04, -0.09, 0.155],
+            [s * 0.008, 0.055, 0.118],
+            [s * 0.03, -0.01, 0.13],
+            [s * 0.034, -0.09, 0.132],
           ],
-          0.007,
+          0.006,
           8,
-          4,
+          5,
         ),
         0x111114,
         false,
       );
-      kit.add(hips, at(ball(0.012, 6, 4), [s * 0.04, -0.1, 0.155]), 0xd0d0d0, false);
+      kit.add(hips, at(ball(0.01, 8, 6), [s * 0.034, -0.095, 0.132]), 0xd0d0d0, false);
     }
-  } else {
-    // A belt line and the fly.
-    kit.add(
-      hips,
-      at(ring(0.2, 0.018, 18), [0, 0.08, 0], [Math.PI / 2, 0, 0], [1.02, 0.74, 1]),
-      fold,
-      false,
-    );
-    kit.add(hips, at(rbox(0.012, 0.14, 0.01, 0.004), [0.02, -0.02, 0.15]), fold, false);
   }
   if (cargo) {
-    // Silver wallet chain looping from the front belt loop to the right hip pocket.
+    // Silver wallet chain looping from the front belt loop to the hip pocket.
     const pts: V3[] = [
-      [0.1, 0.07, 0.15],
-      [0.16, -0.07, 0.14],
-      [0.22, -0.14, 0.07],
-      [0.23, -0.04, -0.02],
+      [0.09, -0.03, 0.118],
+      [0.125, -0.15, 0.13],
+      [0.19, -0.18, 0.085],
+      [0.215, -0.07, 0.0],
     ];
     const curve = new THREE.CatmullRomCurve3(pts.map((p) => new THREE.Vector3(...p)));
-    for (let i = 0; i <= 12; i++) {
-      const p = curve.getPoint(i / 12);
+    for (let i = 0; i <= 18; i++) {
+      const p = curve.getPoint(i / 18);
       kit.add(
         hips,
-        at(ring(0.014, 0.0045, 8), [p.x, p.y, p.z], [i % 2 ? Math.PI / 2 : 0, 0, i * 0.4]),
+        at(ring(0.0115, 0.0038, 8), [p.x, p.y, p.z], [i % 2 ? Math.PI / 2 : 0, 0, i * 0.4]),
         CHAIN,
         false,
       );
     }
   }
-
-  const legs: THREE.Group[] = [];
-  const shins: THREE.Group[] = [];
-  const feet: THREE.Group[] = [];
-  for (const side of [-1, 1]) {
-    const leg = new THREE.Group();
-    leg.position.set(side * RIG.hipX, 0, 0);
-    // Sideways splay outside the swing, so a bent leg can step out.
-    leg.rotation.order = "ZXY";
-    hips.add(leg);
-    const thigh = cargo
-      ? limb(0.135, 0.14, 0.52)
-      : joggers
-        ? limb(0.13, 0.112, 0.5)
-        : limb(0.122, 0.112, 0.5);
-    kit.add(leg, thigh, pants);
-    if (cargo || (mugger && side > 0)) {
-      // Cargo pocket with a flap on the outside of the thigh.
-      kit.add(
-        leg,
-        at(rbox(0.05, 0.17, 0.16, 0.02), [side * 0.125, -0.3, 0.0]),
-        shade(pants, -0.06),
-      );
-      kit.add(
-        leg,
-        at(rbox(0.056, 0.045, 0.165, 0.015), [side * 0.13, -0.215, 0.0]),
-        shade(pants, -0.1),
-        false,
-      );
-    }
-    // A crease or two where the cloth bunches.
+  [-1, 1].forEach((side, i) => {
+    if (!(cargo || (mugger && side > 0))) return;
+    // Cargo pocket with a flap on the outside of the thigh.
+    const x = side * (cargo ? 0.1 : 0.092);
     kit.add(
-      leg,
-      at(rbox(0.01, 0.16, 0.006, 0.003), [side * 0.03, -0.2, 0.13], [0, 0, side * 0.3]),
+      legs[i]!,
+      at(rbox(0.034, 0.17, 0.13, 0.016), [x, -0.3, 0.005], [0, 0, side * -0.03]),
+      shade(pants, -0.05),
+    );
+    kit.add(
+      legs[i]!,
+      at(rbox(0.04, 0.05, 0.138, 0.014), [x, -0.225, 0.005], [0, 0, side * -0.03]),
       fold,
-      false,
     );
-    const knee = new THREE.Group();
-    knee.position.y = -RIG.thigh;
-    leg.add(knee);
-    if (cargo) {
-      // Wide legs flaring over the shoe, with folds.
-      kit.add(knee, limb(0.14, 0.17, 0.48), pants);
-      for (const y of [-0.2, -0.36])
-        kit.add(
-          knee,
-          at(ring(0.152 + -y * 0.04, 0.012, 14), [0, y, 0], [Math.PI / 2 + 0.15, 0, 0]),
-          fold,
-          false,
-        );
-    } else if (joggers) {
-      // Tapered, bunching into an elastic cuff at the ankle.
-      kit.add(knee, limb(0.112, 0.088, 0.42), pants);
-      for (const y of [-0.26, -0.33])
-        kit.add(
-          knee,
-          at(ring(0.1, 0.018, 14), [0, y, 0], [Math.PI / 2 + (y + 0.3) * 2, 0, 0]),
-          shade(pants, -0.08),
-        );
-      kit.add(
-        knee,
-        at(ring(0.085, 0.026, 14), [0, -0.4, 0], [Math.PI / 2, 0, 0]),
-        shade(pants, -0.12),
-      );
-    } else kit.add(knee, limb(0.114, 0.108, 0.47), pants);
+  });
 
-    // Chunky sneakers.
-    const foot = new THREE.Group();
-    foot.position.set(0, -RIG.shin, RIG.ankleZ);
-    knee.add(foot);
-    const shoe = look.shoe;
-    kit.add(
-      foot,
-      at(rbox(0.175, 0.06, 0.34, 0.028), [0, -0.033, 0.04]),
-      cargo || joggers ? 0xf2f2ee : look.sole,
-    );
-    kit.add(foot, at(rbox(0.178, 0.022, 0.345, 0.01), [0, -0.058, 0.04]), look.sole, false);
-    kit.add(foot, at(rbox(0.158, 0.12, 0.27, 0.055), [0, 0.035, 0.0]), shoe);
-    kit.add(
-      foot,
-      at(ball(0.078), [0, 0.0, 0.13], [0, 0, 0], [1, 0.7, 1.05]),
-      joggers ? look.shoeTrim : shoe,
-    );
-    for (let i = 0; i < 3; i++)
-      kit.add(
-        foot,
-        at(
-          rbox(0.085, 0.012, 0.018, 0.005),
-          [0, 0.098 - i * 0.012, 0.03 + i * 0.04],
-          [-0.35, 0, 0],
-        ),
-        shade(shoe, -0.12),
-        false,
-      );
-    if (joggers) {
-      // High-top: red ankle collar, black heel and side panel (original, no marks).
-      kit.add(foot, at(rbox(0.165, 0.14, 0.17, 0.06), [0, 0.12, -0.05]), 0xb8262e);
-      kit.add(foot, at(rbox(0.164, 0.1, 0.09, 0.04), [0, 0.04, -0.1]), look.shoeTrim);
-      kit.add(
-        foot,
-        at(rbox(0.162, 0.05, 0.14, 0.02), [0, 0.04, 0.03], [0, 0, 0]),
-        look.shoeTrim,
-        false,
-      );
-    }
-    legs.push(leg);
-    shins.push(knee);
-    feet.push(foot);
-  }
-
-  // --- Torso ----------------------------------------------------------------------------------
-  const chest = new THREE.Group();
-  chest.position.y = 1.0;
-  body.add(chest);
-  const torsoProfile: [number, number][] = mugger
-    ? [
-        [0.215, -0.06],
-        [0.226, 0.05],
-        [0.232, 0.2],
-        [0.236, 0.38],
-        [0.228, 0.48],
-        [0.19, 0.56],
-        [0.1, 0.62],
-      ]
-    : joggers
-      ? [
-          [0.152, -0.02],
-          [0.158, 0.1],
-          [0.19, 0.26],
-          [0.225, 0.4],
-          [0.232, 0.48],
-          [0.19, 0.55],
-          [0.09, 0.6],
-        ]
-      : [
-          [0.165, -0.02],
-          [0.168, 0.08],
-          [0.178, 0.22],
-          [0.192, 0.36],
-          [0.198, 0.46],
-          [0.17, 0.54],
-          [0.09, 0.6],
-        ];
-  const depth = mugger ? 0.78 : 0.68;
-  kit.add(
-    chest,
-    at(lathe(torsoProfile, 16), [0, 0, 0], [0, 0, 0], [1.1 * b, 1, depth]),
-    mugger ? KNIT : skin,
-  );
-  if (cargo) {
-    // The ribbed tank top over the torso (its own texture), with straps over the shoulders.
-    const top = fit.top ?? TANK;
-    const tank = new THREE.LatheGeometry(
-      [
-        [0.172, -0.035],
-        [0.176, 0.08],
-        [0.186, 0.22],
-        [0.2, 0.36],
-        [0.206, 0.44],
-        [0.2, 0.475],
-      ].map(([r, y]) => new THREE.Vector2(r!, y!)),
-      16,
-    );
-    at(tank, [0, 0, 0], [0, 0, 0], [1.1 * b, 1, depth]);
-    kit.addMesh(chest, tank, toonWith(ribTexture(), top));
-    // Wide straps up over the shoulders, either side of the neck.
-    for (const s of [-1, 1])
-      for (const z of [-1, 1])
-        kit.add(
-          chest,
-          at(
-            rbox(0.06, 0.12, 0.028, 0.012),
-            [s * 0.115, 0.52, z * 0.095],
-            [z * -0.55, 0, s * 0.12],
-          ),
-          top,
-        );
-    // Collarbones.
-    for (const s of [-1, 1])
-      kit.add(
-        chest,
-        at(rbox(0.08, 0.008, 0.01, 0.004), [s * 0.05, 0.5, 0.118], [0, 0, s * 0.25]),
-        skinDark,
-        false,
-      );
-  } else if (joggers) {
-    // Pecs, abs and a centre line: the drawing's athletic build.
-    for (const s of [-1, 1])
-      kit.add(chest, at(ball(0.095), [s * 0.08, 0.41, 0.075], [0, 0, 0], [1.1, 0.62, 0.62]), skin);
-    for (let r = 0; r < 3; r++)
-      for (const s of [-1, 1])
-        kit.add(
-          chest,
-          at(
-            ball(0.038, 10, 8),
-            [s * 0.038, 0.11 + r * 0.075, 0.088 + r * 0.008],
-            [0, 0, 0],
-            [1, 0.8, 0.45],
-          ),
-          skinDark,
-          false,
-        );
-    // A heavy gold link chain resting on the chest, following its surface.
-    const surfZ = (x: number, y: number) => {
-      let r = torsoProfile[0]![0];
-      for (let k = 1; k < torsoProfile.length; k++) {
-        const [r1, y1] = torsoProfile[k - 1]!;
-        const [r2, y2] = torsoProfile[k]!;
-        if (y >= y1 && y <= y2) r = r1 + ((r2 - r1) * (y - y1)) / (y2 - y1);
-      }
-      const rx = r * 1.1 * b;
-      return depth * r * Math.sqrt(Math.max(0, 1 - (x / rx) ** 2)) + 0.014;
-    };
-    for (let i = 0; i < 17; i++) {
-      const a = (i / 16) * Math.PI;
-      const x = Math.cos(a) * 0.12;
-      const y = 0.56 - Math.sin(a) * 0.15;
-      kit.add(
-        chest,
-        at(
-          ring(0.026, 0.011, 8),
-          [x, y, surfZ(x, y)],
-          [0, i % 2 ? Math.PI / 2 : 0, a + Math.PI / 2],
-        ),
-        GOLD,
-        false,
-      );
-    }
-  } else {
-    // The hoodie: hem band, front pocket, drawstrings and the hood bunched round the neck.
-    kit.add(
-      chest,
-      at(ring(0.218, 0.035, 18), [0, -0.05, 0], [Math.PI / 2, 0, 0], [1.1 * b, depth, 1]),
-      shade(KNIT, -0.2),
-    );
-    kit.add(chest, at(rbox(0.28, 0.14, 0.04, 0.02), [0, 0.12, 0.165]), shade(KNIT, 0.05));
+  if (mugger)
     for (const s of [-1, 1]) {
+      // Drawstrings.
       kit.add(
         chest,
         tube(
           [
-            [s * 0.04, 0.53, 0.16],
-            [s * 0.044, 0.45, 0.18],
-            [s * 0.046, 0.37, 0.182],
+            [s * 0.04, 0.5, 0.155],
+            [s * 0.044, 0.43, 0.15],
+            [s * 0.046, 0.35, 0.152],
           ],
-          0.007,
+          0.006,
           8,
-          4,
+          5,
         ),
         0x0c0c0e,
         false,
       );
-      kit.add(chest, at(ball(0.011, 6, 4), [s * 0.046, 0.36, 0.182]), 0x6a6a70, false);
+      kit.add(chest, at(ball(0.01, 8, 6), [s * 0.046, 0.345, 0.152]), 0x8a8a90, false);
     }
-    kit.add(
-      chest,
-      at(ring(0.115, 0.055, 16), [0, 0.6, -0.01], [Math.PI / 2 - 0.25, 0, 0], [1.2, 1, 1]),
-      KNIT,
-    );
-    kit.add(chest, at(ball(0.13), [0, 0.64, -0.14], [0, 0, 0], [1.15, 0.85, 0.6]), KNIT);
-  }
-  // Neck (and the thug's small abstract neck mark).
-  kit.add(
-    chest,
-    at(limb(joggers ? 0.074 : 0.066, joggers ? 0.08 : 0.07, 0.16), [0, 0.7, 0]),
-    mugger ? KNIT : skin,
-  );
-  if (joggers)
-    kit.add(
-      chest,
-      at(rbox(0.02, 0.035, 0.01, 0.004), [0.055, 0.63, 0.05], [0, 0.7, 0.3]),
-      0x1a120c,
-      false,
-    );
+  if (cargo) capAndFringe(kit, head);
 
-  // Arms, swinging from the shoulders.
-  const arms: THREE.Group[] = [];
-  const forearms: THREE.Group[] = [];
-  for (const side of [-1, 1]) {
-    const arm = new THREE.Group();
-    arm.position.set(side * 0.25 * b, 0.5, 0);
-    chest.add(arm);
-    kit.add(arm, at(ball(mugger ? 0.09 : 0.072 * b), [0, -0.02, 0]), sleeve);
-    kit.add(
-      arm,
-      mugger
-        ? limb(0.082, 0.076, 0.31)
-        : limb((joggers ? 0.07 : 0.062) * b, (joggers ? 0.056 : 0.052) * b, 0.31),
-      sleeve,
-    );
-    if (joggers)
-      kit.add(arm, at(ball(0.054 * b), [0, -0.14, 0.018], [0, 0, 0], [1, 1.45, 1]), sleeve);
-    const elbow = new THREE.Group();
-    elbow.position.y = -0.29;
-    arm.add(elbow);
-    kit.add(
-      elbow,
-      mugger ? limb(0.076, 0.066, 0.26) : limb((joggers ? 0.062 : 0.055) * b, 0.046 * b, 0.27),
-      sleeve,
-    );
-    if (mugger)
-      kit.add(
-        elbow,
-        at(ring(0.06, 0.02, 12), [0, -0.24, 0], [Math.PI / 2, 0, 0]),
-        shade(KNIT, -0.2),
-      );
-    // A fist (gloved for the mugger) with a thumb.
-    const hand = mugger ? 0x111114 : skin;
-    kit.add(elbow, at(ball(0.06), [0, -0.31, 0.005], [0, 0, 0], [0.88, 1.05, 1]), hand);
-    kit.add(
-      elbow,
-      at(ball(0.024), [-side * 0.03, -0.3, 0.05], [0, 0, 0], [0.9, 1.3, 0.9]),
-      hand,
-      false,
-    );
-    arms.push(arm);
-    forearms.push(elbow);
-    // The strike style's prop, in the right hand.
-    if (side > 0 && opts.style) {
-      const prop = new THREE.Group();
-      prop.position.y = -0.3;
-      prop.rotation.x = -1.2;
-      if (addProp(kit, prop, opts.style)) elbow.add(prop);
-    }
+  // The strike style's prop, in the right hand.
+  if (opts.style) {
+    const prop = new THREE.Group();
+    prop.position.set(-0.018, -0.345, 0);
+    prop.rotation.x = -1.2;
+    if (addProp(kit, prop, opts.style)) forearms[1]!.add(prop);
   }
-
-  // --- Head: big and expressive, as in the drawings ------------------------------------------
-  const head = new THREE.Group();
-  head.position.y = 0.79;
-  chest.add(head);
-  const face = mugger ? KNIT : skin;
-  kit.add(head, at(ball(0.16, 18, 14), [0, 0.01, 0], [0, 0, 0], [1, 1.06, 1.02]), face);
-  // Cheeks and chin (a stronger jaw for the joggers build).
-  kit.add(
-    head,
-    at(
-      ball(joggers ? 0.13 : 0.124, 16, 12),
-      [0, -0.065, 0.025],
-      [0, 0, 0],
-      [joggers ? 1.04 : 1, 0.9, 1],
-    ),
-    face,
-  );
-  if (!mugger) {
-    kit.add(
-      head,
-      at(ball(0.026, 10, 8), [0, -0.025, 0.163], [0, 0, 0], [0.85, 1, 1.15]),
-      shade(skin, -0.04),
-      false,
-    );
-    for (const s of [-1, 1]) {
-      kit.add(head, at(ball(0.042), [s * 0.158, -0.01, -0.005], [0, 0, 0], [0.5, 1, 0.75]), skin);
-      kit.add(
-        head,
-        at(ball(0.02, 8, 6), [s * 0.17, -0.01, 0.0], [0, 0, 0], [0.4, 0.8, 0.6]),
-        skinDark,
-        false,
-      );
-    }
-  } else {
-    // The balaclava's eye band and mouth hole (skin showing through).
-    kit.add(
-      head,
-      at(ball(0.052, 16, 10), [0, 0.014, 0.128], [0, 0, 0], [2.4, 1.05, 0.62]),
-      skin,
-      false,
-    );
-    kit.add(
-      head,
-      at(ball(0.036, 12, 8), [0, -0.085, 0.13], [0, 0, 0], [1.35, 0.7, 0.55]),
-      skin,
-      false,
-    );
-    kit.add(
-      head,
-      at(rbox(0.04, 0.008, 0.01, 0.004), [0.005, -0.087, 0.15], [0, 0, -0.18]),
-      0x3a1a12,
-      false,
-    );
-  }
-  // Eyes: whites, dark irises with a highlight, lids and thick brows.
-  const lookX = cargo ? 0.008 : mugger ? 0.01 : 0;
-  /** The mugger's eyes are bigger: they're all you see of his face. */
-  const es = mugger ? 1.22 : 1;
-  for (const s of [-1, 1]) {
-    const ex = s * 0.058;
-    const ey = 0.012;
-    kit.add(
-      head,
-      at(ball(0.033 * es, 12, 10), [ex, ey, 0.14], [0, 0, 0], [1, 1.18, 0.6]),
-      EYE_WHITE,
-      false,
-    );
-    kit.add(
-      head,
-      at(ball(0.02 * es, 10, 8), [ex + lookX, ey - 0.002, 0.156], [0, 0, 0], [1, 1.15, 0.5]),
-      IRIS,
-      false,
-    );
-    kit.add(head, at(ball(0.007, 6, 4), [ex + lookX + 0.006, ey + 0.009, 0.164]), 0xffffff, false);
-    if (joggers) {
-      // Heavy lids: the drawing's cool, half-closed look.
-      kit.add(
-        head,
-        at(
-          new THREE.SphereGeometry(0.036, 12, 6, 0, Math.PI * 2, 0, Math.PI / 2),
-          [ex, ey + 0.002, 0.142],
-          [0.55, 0, 0],
-          [1.05, 1.15, 0.66],
-        ),
-        skin,
-        false,
-      );
-      kit.add(
-        head,
-        at(rbox(0.07, 0.009, 0.012, 0.004), [ex, ey + 0.004, 0.162], [0, 0, s * 0.05]),
-        0x140d08,
-        false,
-      );
-    }
-    if (mugger) {
-      // Angry: the knit comes down over the top of the eyes in a V.
-      kit.add(
-        head,
-        at(rbox(0.1, 0.034, 0.034, 0.014), [s * 0.06, ey + 0.046, 0.152], [0, 0, s * 0.42]),
-        KNIT,
-      );
-    } else {
-      // Inner ends up a little for the friendly look, down for the cool one.
-      const browTilt = cargo ? -s * 0.1 : s * 0.14;
-      kit.add(
-        head,
-        at(
-          rbox(0.07, 0.019, 0.022, 0.008),
-          [s * 0.06, cargo ? 0.07 : 0.058, 0.146],
-          [0, 0, browTilt],
-        ),
-        HAIR,
-        false,
-      );
-    }
-  }
-  // Mouth.
-  if (cargo) {
-    // A friendly grin.
-    kit.add(
-      head,
-      at(
-        new THREE.TorusGeometry(0.045, 0.007, 6, 12, Math.PI * 0.75),
-        [0.006, -0.06, 0.142],
-        [0.15, 0, Math.PI + Math.PI * 0.125],
-      ),
-      0x3a1a12,
-      false,
-    );
-  } else if (joggers) {
-    // A flat, unimpressed mouth under a thin moustache; a goatee.
-    kit.add(
-      head,
-      at(rbox(0.05, 0.009, 0.012, 0.004), [0, -0.095, 0.146], [0, 0, 0.04]),
-      0x2a140c,
-      false,
-    );
-    kit.add(head, at(rbox(0.07, 0.014, 0.02, 0.006), [0, -0.068, 0.152]), HAIR, false);
-    kit.add(head, at(ball(0.04, 12, 8), [0, -0.142, 0.105], [0.3, 0, 0], [1, 1.15, 0.7]), HAIR);
-  }
-  // Hair.
-  if (cargo) {
-    // Messy black hair poking out under a cap worn backwards: a spiky fringe over the forehead,
-    // tufts over the ears.
-    for (let i = 0; i < 11; i++) {
-      const a = -1.15 + (i / 10) * 2.3;
-      const len = 0.075 + (i % 3) * 0.018;
-      const g = new THREE.ConeGeometry(0.03, len, 6).translate(0, len / 2, 0);
-      g.rotateX(2.35 + (i % 2) * 0.2).rotateY(a);
-      g.translate(Math.sin(a) * 0.145, 0.095, Math.cos(a) * 0.135);
-      kit.add(head, g, HAIR);
-    }
-    for (const s of [-1, 1]) {
-      const g = new THREE.ConeGeometry(0.03, 0.08, 6).translate(0, 0.04, 0);
-      g.rotateX(Math.PI)
-        .rotateZ(s * 0.3)
-        .translate(s * 0.15, 0.04, 0.02);
-      kit.add(head, g, HAIR);
-    }
-    kit.add(head, at(ball(0.13), [0, -0.0, -0.075], [0, 0, 0], [1.12, 1, 0.82]), HAIR);
-    // The cap: a crown tipped back, a band round its rim, the peak at the back with the snap strap.
-    const capTilt: V3 = [-0.28, 0, 0];
-    kit.add(
-      head,
-      at(
-        new THREE.SphereGeometry(0.172, 18, 10, 0, Math.PI * 2, 0, Math.PI / 2),
-        [0, 0.07, -0.015],
-        capTilt,
-        [1.02, 0.95, 1.06],
-      ),
-      CAP,
-    );
-    kit.add(
-      head,
-      at(ring(0.172, 0.014, 22), [0, 0.07, -0.015], [Math.PI / 2 - 0.28, 0, 0], [1.03, 1.08, 1]),
-      0x2c2d34,
-      false,
-    );
-    kit.add(head, at(ball(0.012, 8, 6), [0, 0.245, -0.06]), 0x2c2d34, false);
-    kit.add(head, at(rbox(0.21, 0.026, 0.15, 0.012), [0, 0.04, -0.235], [0.42, 0, 0]), CAP);
-    kit.add(head, at(rbox(0.1, 0.04, 0.03, 0.012), [0, 0.105, -0.175], [0.3, 0, 0]), HAIR, false);
-    kit.add(
-      head,
-      at(rbox(0.11, 0.016, 0.014, 0.006), [0, 0.085, -0.182], [0.3, 0, 0]),
-      0x101014,
-      false,
-    );
-    for (let i = 0; i < 5; i++)
-      kit.add(head, at(ball(0.006, 6, 4), [-0.032 + i * 0.016, 0.087, -0.19]), 0x8a8c94, false);
-  } else if (joggers) {
-    // A short textured fade: tight curls on top, fading down the sides.
-    kit.add(
-      head,
-      at(
-        new THREE.SphereGeometry(0.168, 18, 8, 0, Math.PI * 2, 0, 1.12),
-        [0, 0.02, 0],
-        [-0.42, 0, 0],
-        [1, 1.06, 1.03],
-      ),
-      HAIR,
-    );
-    kit.add(
-      head,
-      at(
-        new THREE.SphereGeometry(0.163, 18, 6, 0, Math.PI * 2, 1.12, 0.4),
-        [0, 0.012, 0],
-        [-0.42, 0, 0],
-        [1, 1.06, 1.03],
-      ),
-      shade(skin, -0.45),
-      false,
-    );
-    for (let i = 0; i < 22; i++) {
-      const a = i * 2.4;
-      const r = 0.03 + (i % 4) * 0.025;
-      kit.add(
-        head,
-        at(ball(0.02, 6, 4), [Math.cos(a) * r, 0.18 - r * 0.25, Math.sin(a) * r]),
-        shade(HAIR, 0.05),
-        false,
-      );
-    }
-  }
-
   kit.build();
 
   const motion = new Motion();
@@ -784,24 +270,131 @@ export function buildRunner(
     motion,
     pose(input) {
       motion.update(input);
-      const p = motion.pose;
-      body.position.y = p[J.rootY]!;
-      body.rotation.set(p[J.bodyPitch]!, p[J.bodyYaw]!, p[J.bodyRoll]!, "ZXY");
-      hips.position.y = p[J.hipY]!;
-      hips.rotation.set(0, p[J.hipYaw]!, p[J.hipRoll]!);
-      chest.position.y = p[J.hipY]! + 0.02;
-      chest.rotation.set(p[J.chestPitch]!, p[J.chestYaw]!, p[J.chestRoll]!);
-      head.rotation.set(p[J.headPitch]!, p[J.headYaw]!, p[J.headRoll]!);
-      for (const s of [0, 1]) {
-        const l = J.leg + s * 4;
-        legs[s]!.rotation.set(p[l]!, 0, p[l + 1]!, "ZXY");
-        shins[s]!.rotation.x = p[l + 2]!;
-        // The sole stays level when the leg steps out sideways.
-        feet[s]!.rotation.set(p[l + 3]!, 0, -p[l + 1]!, "ZXY");
-        const a = J.arm + s * 3;
-        arms[s]!.rotation.set(p[a]!, 0, (s ? 1 : -1) * p[a + 1]!, "ZXY");
-        forearms[s]!.rotation.x = p[a + 2]!;
-      }
+      applyPose(rig, motion.pose);
     },
   };
+}
+
+/** A lock of hair: a flat, curved taper from its root to a point. */
+function lock(from: V3, via: V3, to: V3, width: number): THREE.BufferGeometry {
+  const c = new THREE.QuadraticBezierCurve3(
+    new THREE.Vector3(...from),
+    new THREE.Vector3(...via),
+    new THREE.Vector3(...to),
+  );
+  const N = 7;
+  const R = 7;
+  const g = new THREE.TubeGeometry(c, N, 1, R);
+  const pos = g.attributes.position!;
+  const p = new THREE.Vector3();
+  for (let i = 0; i <= N; i++) {
+    const mid = c.getPointAt(i / N);
+    const w = width * Math.max(0.03, 1 - (i / N) ** 1.6);
+    for (let j = 0; j <= R; j++) {
+      const k = i * (R + 1) + j;
+      p.fromBufferAttribute(pos, k).sub(mid).multiplyScalar(w).add(mid);
+      pos.setXYZ(k, p.x, p.y, p.z);
+    }
+  }
+  return g;
+}
+
+/** The cap worn backwards, and the messy fringe under it. */
+function capAndFringe(kit: Kit, head: THREE.Object3D): void {
+  for (let i = 0; i < 9; i++) {
+    const a = -1.0 + (i / 8) * 2.0;
+    const len = 0.034 + ((i * 5) % 3) * 0.011;
+    const sweep = 0.13 + (i % 2) * 0.1;
+    const rim = (b: number, out: number, y: number): V3 => [
+      Math.sin(b) * (0.13 + out),
+      y,
+      Math.cos(b) * (0.141 + out) - 0.008,
+    ];
+    kit.add(
+      head,
+      lock(
+        rim(a, -0.024, 0.1),
+        rim(a + sweep / 2, 0.012, 0.09),
+        rim(a + sweep, 0.006, 0.09 - len),
+        0.022,
+      ),
+      HAIR,
+    );
+  }
+  for (const s of [-1, 1])
+    for (let i = 0; i < 3; i++)
+      kit.add(
+        head,
+        lock(
+          [s * 0.118, 0.068, 0.045 - i * 0.03],
+          [s * 0.148, 0.03, 0.045 - i * 0.032],
+          [s * (0.143 + i * 0.008), -0.012 - i * 0.008, 0.036 - i * 0.042],
+          0.02,
+        ),
+        HAIR,
+      );
+  // The crown, tipped back, with its seams and button.
+  const tilt = -0.2;
+  const crown = new THREE.Group();
+  crown.position.set(0, 0.068, -0.014);
+  crown.rotation.x = tilt;
+  const dome = (r: number, from = 0, sweep = Math.PI * 2) =>
+    at(
+      new THREE.SphereGeometry(r, 28, 14, from, sweep, 0, Math.PI / 2),
+      [0, 0, 0],
+      [0, 0, 0],
+      [0.94, 0.84, 1.03],
+    );
+  kit.add(crown, dome(0.158), CAP);
+  kit.add(
+    crown,
+    at(ring(0.156, 0.0085, 32), [0, 0.002, 0], [Math.PI / 2, 0, 0], [0.945, 1.035, 1]),
+    0x23242c,
+  );
+  for (let i = 0; i < 3; i++)
+    kit.add(
+      crown,
+      at(
+        new THREE.TorusGeometry(0.1585, 0.0018, 4, 28, Math.PI),
+        [0, 0, 0],
+        [0, (i * Math.PI) / 3, 0],
+        [0.95, 0.845, 1.03],
+      ),
+      0x1c1d24,
+      false,
+    );
+  kit.add(crown, at(ball(0.011, 10, 8), [0, 0.134, 0], [0, 0, 0], [1, 0.6, 1]), 0x23242c, false);
+  // The opening over the forehead, with hair showing and the snap strap across it.
+  const patch = new THREE.SphereGeometry(0.1595, 16, 8, Math.PI / 2 - 0.36, 0.72, 1.12, 0.42);
+  kit.add(crown, at(patch, [0, 0, 0], [0, 0, 0], [0.94, 0.84, 1.03]), HAIR, false);
+  kit.add(
+    crown,
+    at(
+      new THREE.TorusGeometry(0.1595, 0.0065, 6, 12, 0.72),
+      [0, 0.018, 0],
+      [Math.PI / 2, 0, Math.PI / 2 - 0.36],
+      [0.94, 1.03, 1.5],
+    ),
+    0x14151a,
+    false,
+  );
+  for (let i = 0; i < 5; i++) {
+    const a = (i - 2) * 0.1;
+    kit.add(
+      crown,
+      at(ball(0.0042, 6, 5), [Math.sin(a) * 0.156, 0.018, Math.cos(a) * 0.171]),
+      0x9a9ca4,
+      false,
+    );
+  }
+  // The peak, curved, down the back of the neck.
+  const peak = new THREE.SphereGeometry(1, 20, 10);
+  const pos = peak.attributes.position!;
+  for (let i = 0; i < pos.count; i++) {
+    const [x, y, z] = [pos.getX(i) * 0.112, pos.getY(i) * 0.011, pos.getZ(i) * 0.105];
+    pos.setXYZ(i, x, y - x * x * 3.4, z);
+  }
+  peak.computeVertexNormals();
+  kit.add(crown, at(peak, [0, 0.004, -0.19], [-0.3, 0, 0]), CAP);
+  head.add(crown);
 }

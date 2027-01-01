@@ -47,6 +47,7 @@ import { openShop, LOCAL_SHOP, type ShopOps } from "./shop";
 import { Hud } from "./hud";
 import { ObstacleViews } from "./obstacles";
 import { DECK_Y, J } from "./motion";
+import { loadFigures } from "./figure";
 import { RUNNERS, buildRunner, type RunnerId } from "./runner";
 
 /**
@@ -98,6 +99,7 @@ const pickupViews = new PickupViews(scene);
 let runnerId: RunnerId = RUNNERS.some((r) => r.id === save.equipped.runner)
   ? (save.equipped.runner as RunnerId)
   : "cargo";
+await loadFigures();
 const makeRunner = () =>
   buildRunner(runnerId, { outfit: save.equipped.outfit, style: save.equipped.style });
 let runner = makeRunner();

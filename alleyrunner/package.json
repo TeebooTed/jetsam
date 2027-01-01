@@ -14,6 +14,7 @@
     "build": "pnpm -r build",
     "pod": "node scripts/pod.mjs",
     "pod:seed": "node scripts/seed-pods.mjs",
+    "figures": "tsx scripts/build-figures.ts",
     "keys:dev": "node packages/jetsam/scripts/dev-keys.mjs"
   },
   "devDependencies": {
