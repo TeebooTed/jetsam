@@ -205,3 +205,18 @@ exactly as they were.
   backward around his own middle into the trash can. Rats' feet keep to the ground, and rats and
   muggers turn to face a lane they're crossing to.
 - Not measured: a real phone.
+
+## People with human bodies
+
+Status (2027-01-01): built (the owner asked for characters that are more humanlike and less angular).
+Only the look changed: the simulation, seeds, replays and leaderboards are exactly as they were.
+
+- Each person is one continuous surface bent by a skeleton, instead of a separate shape per joint:
+  shoulders run into arms, trousers hang in one piece, hands have fingers, and faces have a jaw,
+  cheeks, a nose, ears and drawn eyes. Poses still come from `motion.ts`, on the same joints.
+- `figure-sculpt.ts` (with `sculpt.ts`) makes the shapes; `pnpm figures` saves them as
+  `packages/client/src/figures.bin` (759 KB), because sculpting takes seconds. The game loads that
+  file (about 12 ms to unpack) and adds only colours and a pose (`figure.ts`, `runner.ts`).
+- Per person, outlines included: 27–42k triangles (was 22–31k) in 3–13 draw calls (was 26–28).
+- Checked with the lineup page, in-game screenshots and the tests. The end-to-end login check was not
+  run. Not yet measured on a real phone.

@@ -3,6 +3,7 @@
 
 import * as THREE from "three";
 import type { Mode } from "./motion";
+import { loadFigures } from "./figure";
 import { buildRunner } from "./runner";
 import { buildRat, SKIN_TONES } from "./enemies";
 import { build as buildObstacle } from "./obstacles";
@@ -69,6 +70,7 @@ if (q.get("props") === "1") {
     scene.add(pl);
   });
 }
+await loadFigures();
 const cast = [
   buildRunner("cargo", {
     outfit: q.get("outfit") ?? undefined,
@@ -92,8 +94,18 @@ if (q.get("props") !== "1") scene.add(rat.root);
 const yaw = { front: 0, three: 0.6, side: Math.PI / 2, back: Math.PI }[view] ?? 0.6;
 for (const c of [...cast.map((c) => c.root), rat.root]) c.rotation.y = yaw;
 
+// ?who=0…4: one person, filling the picture.
+const who = q.get("who");
+if (who !== null) {
+  cast.forEach((c, i) => (c.root.visible = i === Number(who)));
+  rat.root.visible = false;
+}
 const camera = new THREE.PerspectiveCamera(zoom ? 22 : 30, innerWidth / innerHeight, 0.1, 100);
-if (zoom) {
+if (who !== null) {
+  const x = cast[Number(who)]!.root.position.x;
+  camera.position.set(x, zoom ? 1.78 : 1.15, zoom ? 2 : 4.3);
+  camera.lookAt(x, zoom ? 1.74 : 1.0, 0);
+} else if (zoom) {
   camera.position.set(-0.65, 1.8, 7);
   camera.lookAt(-0.65, 1.7, 0);
 } else if (q.get("props") === "1") {

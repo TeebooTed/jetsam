@@ -47,10 +47,19 @@ export const OUTLINE = (() => {
         #ifdef USE_INSTANCING
           ln = mat3(instanceMatrix) * ln;
         #endif
+        #ifdef USE_SKINNING
+          // Bent with the body (three.js has already turned objectNormal by the bones).
+          ln = objectNormal;
+        #endif
         vec3 nView = normalize(normalMatrix * ln);
         vec2 nClip = (projectionMatrix * vec4(nView, 0.0)).xy;
         float w = 0.0042 * min(1.0, 9.0 / max(gl_Position.w, 0.001));
         gl_Position.xy += normalize(nClip + 1e-6) * w * gl_Position.w;
+        #ifdef USE_SKINNING
+          // A centimetre further back, so the line only shows round the edge, never as specks on the skin.
+          vec4 back = projectionMatrix * (mvPosition - vec4(0.0, 0.0, 0.01, 0.0));
+          gl_Position.z = back.z / back.w * gl_Position.w;
+        #endif
       }`,
     );
   };

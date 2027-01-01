@@ -36,6 +36,7 @@ pnpm pod:seed   # once: test players ragnar and sigrid
 pnpm dev        # client on http://localhost:5185, server and leaderboard behind it
 node scripts/e2e.cjs   # end-to-end check (needs pod and dev running)
 node scripts/build-atlas.cjs   # after changing scenery textures (atlas.ts): rebuild public/atlas.ktx2 (needs dev running)
+pnpm figures                   # after changing the people's shapes (figure-sculpt.ts, sculpt.ts): rebuild src/figures.bin
 pnpm test
 pnpm lint
 pnpm build

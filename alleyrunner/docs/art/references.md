@@ -16,6 +16,7 @@ To look at the models: with `pnpm dev` running, open `http://localhost:5185/line
 (`?view=front|three|side|back`, `?pose=stand|run|walk|jump|slide|strike`, `?zoom=1` for heads,
 `?outfit=…&style=…` for shop items, `?props=1` for obstacles and platforms), or take screenshots
 with `node scripts/lineup.cjs outDir name "view=front&zoom=1"`.
+Add `who=0` to `who=4` to see one person up close (runner, other runner, two thugs, mugger).
 
 ## Runner "Cap & cargos" (`runner-reference.webp`)
 
